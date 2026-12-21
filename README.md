@@ -4,8 +4,14 @@ Application d'organisation du mariage d'Alex et Mounia — juin 2028.
 
 ## Le site
 
-Un seul fichier autonome : `index.html` (HTML + CSS + JavaScript, aucun module
-à télécharger), plus `photo.jpg` (la photo du couple sur l'accueil).
+Fichiers séparés (depuis le 2026-12-21) :
+- `index.html` : la structure de la page
+- `css/style.css` : tout le visuel (blocs iPad et iPhone dédiés en fin de fichier,
+  sans toucher au PC)
+- `js/script.js` : le fonctionnement du site
+- `js/firebase.js` : préparé pour la connexion, les sessions et les signatures
+  (inactif tant que la configuration Firebase n'est pas remplie)
+- `img/photo.jpg` : la photo du couple sur l'accueil
 
 Ouvrir `index.html` dans un navigateur suffit. Le site est prévu pour
 iPhone, iPad et PC (Safari iOS en priorité), avec des affichages séparés.
@@ -20,8 +26,8 @@ Invités (120 lignes + plan de table), Tâches, Prestataires, Jour J
 Pour l'instant, les données sont sauvegardées dans le navigateur
 (`localStorage`), donc sur chaque appareil séparément. La connexion
 utilisateurs et la base partagée (Firebase) seront branchées plus tard :
-dans `index.html`, remplacer `load`/`save` par Firestore, le reste du code
-ne change pas.
+brancher Firebase dans `js/firebase.js` (connexion, sessions, signatures),
+puis remplacer la sauvegarde locale de `js/script.js` par Firestore.
 
 ## Objectif
 
