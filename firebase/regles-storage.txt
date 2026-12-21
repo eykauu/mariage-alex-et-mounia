@@ -1,0 +1,55 @@
+RÈGLES STORAGE — photos du site mariage Alex et Mounia
+À coller dans : console Firebase > Storage > onglet « Règles »
+(remplacer tout le contenu, puis bouton « Publier »).
+Uniquement si Storage est activé (voir GUIDE-FIREBASE.md,
+attention au plan Blaze possible).
+
+Principe :
+- photos/robe/... : les 5 comptes (protection par le code
+  secret Robe côté interface, décision Maxime 2026-12-21).
+- photos/<autre dossier>/... : Maxime, Pauline, Mounia,
+  Alexis, organisatrice.
+- Images uniquement, 5 Mo maximum par photo.
+- Tout le reste est interdit.
+
+----------------------------------------------------------------
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function email() {
+      return request.auth.token.email;
+    }
+    function estMembre() {
+      return request.auth != null && email() in [
+        'maxime@mariage.local',
+        'pauline@mariage.local',
+        'mounia@mariage.local',
+        'alexis@mariage.local',
+        'organisatrice@mariage.local'
+      ];
+    }
+    function imageLegere() {
+      return request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // Photos de la robe : les 5 comptes, code secret côté interface.
+    match /photos/robe/{fichier=**} {
+      allow read: if estMembre();
+      allow write: if estMembre() && imageLegere();
+    }
+
+    // Toutes les autres photos du site : les 5 comptes.
+    match /photos/{dossier}/{fichier=**} {
+      allow read: if estMembre();
+      allow write: if estMembre() && imageLegere();
+    }
+
+    // Tout le reste : interdit.
+    match /{fichier=**} {
+      allow read, write: if false;
+    }
+  }
+}
+----------------------------------------------------------------

@@ -5,7 +5,7 @@
    blocs dédiés en fin de fichier, sans jamais toucher au PC.
    Sommaire : base & couleurs, boutons & champs, structure & navigation,
    icônes catégories & Shiba du brand, accueil, tableaux, photos, idées & sketchs, formulaires,
-   robe privée, puis optimisation iPad et iPhone.
+   robe privée, connexion & sessions Firebase, puis optimisation iPad et iPhone.
    ========================================= */
 /* =========================================
    --- BASE & COULEURS (palette Terrasse) ---
@@ -202,6 +202,35 @@ td.filled input{font-weight:500}
 .toast{font-size:14px;font-weight:500;position:sticky;top:12px;z-index:60;background:var(--brown);color:#fff3e0;border-radius:999px;padding:12px 20px;text-align:center;box-shadow:var(--shadow);margin-bottom:14px}
 #bottombar{display:none}
 #sommaire{display:none}
+
+/* =========================================
+   --- CONNEXION & SESSIONS FIREBASE (PC) ---
+   Écran de connexion style Terrasse, affiché uniquement
+   quand la config Firebase est remplie (js/firebase.js).
+   Barre de session discrète sous « JUIN 2028 ».
+   ========================================= */
+#session{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:14px;color:var(--muted);margin:-14px 0 18px}
+#session:empty{display:none}
+#session .linkbtn{font-size:14px}
+.signature{font-size:14px}
+.grid.sans-robe .cat:nth-child(10){grid-column:3/span 2}
+#login-voile{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;background:var(--cream);padding:20px}
+.login-carte{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:34px 38px;width:min(430px,100%);text-align:center}
+.login-eyebrow{font-size:11px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin:0}
+.login-titre{font-size:52px;margin:.25em 0 .5em}
+.login-carte form{display:flex;flex-direction:column;gap:14px;text-align:left}
+.login-carte label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500;color:var(--muted)}
+.login-carte input{width:100%}
+.login-erreur{color:var(--red);font-size:14px;margin:0;min-height:1.2em;text-align:center}
+.login-btn{width:100%;padding:13px 18px;font-size:16px}
+.login-btn:disabled{opacity:.6;cursor:wait}
+/* Changer mon mot de passe : même voile/carte que la connexion */
+#mdp-voile{position:fixed;inset:0;z-index:110;display:none;align-items:center;justify-content:center;background:rgba(44,36,23,.45);padding:20px}
+.mdp-titre{font-size:44px;margin:.25em 0 .5em}
+.mdp-succes{color:var(--sage);font-size:14px;font-weight:500;margin:0;text-align:center}
+.mdp-succes:empty{display:none}
+.mdp-annuler{align-self:center;font-size:14px}
+
 /* ============================================================
    OPTIMISATION iPad UNIQUEMENT (ne touche pas au PC)
    Toute modification visuelle iPad se fait ICI, dans ce bloc.
@@ -211,7 +240,10 @@ td.filled input{font-weight:500}
  .shiba-wrap::after{font-size:18px;padding:8px 11px}
  nav button{flex-direction:column;gap:3px;text-align:center;font-size:10px;line-height:1.25;letter-spacing:.025em;padding:10px 2px}
  nav .nav-side{display:none}
- .grid{gap:12px}.cat{padding:20px 16px;min-height:118px}}
+ .grid{gap:12px}.cat{padding:20px 16px;min-height:118px}
+ #session{flex-direction:column;gap:2px;font-size:10px;text-align:center;margin:0 0 10px}
+ #session .linkbtn{font-size:10px}
+ .login-carte{padding:28px 26px}.login-titre{font-size:44px}.mdp-titre{font-size:38px}}
 /* ============================================================
    OPTIMISATION iPhone UNIQUEMENT (ne touche pas au PC)
    Toute modification visuelle iPhone se fait ICI, dans ce bloc.
@@ -257,4 +289,10 @@ td.filled input{font-weight:500}
  input,select,textarea{font-size:16px}
  main{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
  footer{padding-bottom:calc(26px + env(safe-area-inset-bottom))}
+ #session{margin:6px 2px 2px;font-size:13px}
+ #session .linkbtn{font-size:13px}
+ #login-voile{padding:14px;align-items:flex-start;padding-top:8vh}
+ #mdp-voile{padding:14px;align-items:flex-start;padding-top:8vh}
+ .login-carte{padding:24px 20px}.login-titre{font-size:40px}.mdp-titre{font-size:36px}
+ .grid.sans-robe .cat:nth-child(10){grid-column:span 1}
 }

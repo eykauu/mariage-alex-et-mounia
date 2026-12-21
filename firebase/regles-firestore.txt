@@ -1,0 +1,66 @@
+RÈGLES FIRESTORE — site mariage Alex et Mounia
+À coller dans : console Firebase > Firestore Database > onglet « Règles »
+(remplacer tout le contenu, puis bouton « Publier »).
+
+Principe :
+- Document mariage/partage (tout le site sauf la robe) :
+  seuls Maxime, Pauline, Mounia, Alexis et l'organisatrice
+  peuvent lire et écrire.
+- Document mariage/robe (espace robe) :
+  les 5 comptes connectés peuvent le lire et l'écrire.
+  Décision de Maxime (2026-12-21) : « tout le monde peut voir
+  du moment qu'on a le mot de passe. Il la protège. »
+  La protection est donc le code secret Robe dans l'interface
+  (reverrouillage en quittant l'onglet / en actualisant) :
+  Alexis sans le code ne voit rien dans le site.
+  LIMITE HONNÊTE : techniquement, un compte connecté qui
+  saurait interroger Firestore directement pourrait lire le
+  document robe sans le code. Option plus stricte possible
+  plus tard (Mounia seule dans cette règle), non imposée.
+- Tout le reste est interdit à tout le monde.
+
+----------------------------------------------------------------
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function connecte() {
+      return request.auth != null;
+    }
+    function email() {
+      return request.auth.token.email;
+    }
+    function estMembre() {
+      return connecte() && email() in [
+        'maxime@mariage.local',
+        'pauline@mariage.local',
+        'mounia@mariage.local',
+        'alexis@mariage.local',
+        'organisatrice@mariage.local'
+      ];
+    }
+
+    // Tout le site sauf l'espace robe : les 5 comptes.
+    match /mariage/partage {
+      allow read, write: if estMembre();
+    }
+
+    // Espace robe : les 5 comptes, protection par le code
+    // secret côté interface (décision Maxime 2026-12-21).
+    match /mariage/robe {
+      allow read, write: if estMembre();
+    }
+
+    // Tout le reste : interdit.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+----------------------------------------------------------------
+
+Note : option plus stricte possible plus tard si Maxime le
+demande (document robe lisible par Mounia uniquement dans
+cette règle + fonction rolePeutVoirRobe dans js/firebase.js).
+Non imposée : sa décision du 2026-12-21 est le code secret
+pour tout le monde.
