@@ -162,10 +162,26 @@ function catCount(id){const f=a=>a.filter(x=>x).length;switch(id){
  case "jourj":return f(S.jourj.map(r=>r.text.trim()));
  case "musique":return f(S.music.map(m=>m.title.trim()));
  default:return 0}}
-/* En-tête commun des rubriques (référence artefact) : Shiba, titre, intro, filet. */
-function head(title,intro){return `<div class="sechead">${SHIBA}<h2>${title}</h2>${intro?`<p class="muted">${intro}</p>`:""}</div>`}
-/* --- Petite tête de Shiba (demande de Mounia) à la place des numéros --- */
-const SHIBA=`<span class="shiba-wrap" title="Mochi"><svg class="shiba" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M15 27 11 7l19 9z" fill="#e07a35" stroke="#8a4b24" stroke-width="2.4" stroke-linejoin="round"/><path d="M49 27 53 7 34 16z" fill="#e07a35" stroke="#8a4b24" stroke-width="2.4" stroke-linejoin="round"/><path d="M16.5 21 14.5 12l9 4.5z" fill="#f6c39a"/><path d="M47.5 21 49.5 12l-9 4.5z" fill="#f6c39a"/><ellipse cx="32" cy="37" rx="20" ry="18.5" fill="#f59a4e" stroke="#8a4b24" stroke-width="2.4"/><ellipse cx="32" cy="45" rx="12.5" ry="9.5" fill="#fff3e0"/><ellipse cx="19" cy="42" rx="4.6" ry="3.2" fill="#f4a261" opacity=".55"/><ellipse cx="45" cy="42" rx="4.6" ry="3.2" fill="#f4a261" opacity=".55"/><circle cx="24" cy="34" r="2.7" fill="#4a3428"/><circle cx="40" cy="34" r="2.7" fill="#4a3428"/><circle cx="25" cy="33" r=".9" fill="#fff"/><circle cx="41" cy="33" r=".9" fill="#fff"/><ellipse cx="32" cy="42.5" rx="3.6" ry="2.6" fill="#4a3428"/><path d="M32 45.2q0 3.2-4.2 3.2M32 45.2q0 3.2 4.2 3.2" fill="none" stroke="#4a3428" stroke-width="2" stroke-linecap="round"/></svg></span>`;
+/* Icônes catégories trait fin (capture Maxime 2026-12-21) : maison, robe,
+   toque, fleur, portefeuille, ampoule, épingle, invités, presse-papiers,
+   étoile prestataires, calendrier-cœur Jour J, note de musique. */
+const ICONS={
+ accueil:'<path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
+ robe:'<path d="M9 4l3 3 3-3-1 6 3 10H7l3-10z"/><path d="M10 10h4"/>',
+ nourriture:'<path d="M7 13.5A3.5 3.5 0 1 1 8.6 6.7a4.5 4.5 0 0 1 6.8 0A3.5 3.5 0 1 1 17 13.5"/><path d="M7 13.5V20h10v-6.5"/><path d="M7 17h10"/>',
+ deco:'<circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="6.2" r="2.8"/><circle cx="17.5" cy="10.2" r="2.8"/><circle cx="15.4" cy="16.6" r="2.8"/><circle cx="8.6" cy="16.6" r="2.8"/><circle cx="6.5" cy="10.2" r="2.8"/>',
+ budget:'<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10.5h18"/><circle cx="16.8" cy="15" r="1.1" fill="currentColor" stroke="none"/>',
+ idees:'<path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1-1 2.1h-5c0-1.1-.3-1.6-1-2.1A6 6 0 0 1 12 3z"/><path d="M9.5 19.5h5"/><path d="M10.5 22h3"/>',
+ lieu:'<path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/>',
+ invites:'<circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17.2" cy="9" r="2.6"/><path d="M16.6 15.2c2.2.3 3.7 1.9 4.1 4.3"/>',
+ taches:'<rect x="6" y="4.5" width="12" height="17" rx="2"/><rect x="9" y="2.8" width="6" height="3.4" rx="1"/><path d="M9.5 11h5"/><path d="M9.5 15h5"/>',
+ prestataires:'<path d="M10.5 5l1.7 5 5 1.7-5 1.7-1.7 5-1.7-5-5-1.7 5-1.7z"/><path d="M18.6 3.4l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
+ jourj:'<rect x="4" y="6" width="16" height="15" rx="2"/><path d="M8 3.5V7"/><path d="M16 3.5V7"/><path d="M4 10.5h16"/><path d="M12 18.2s-3.1-2-3.1-3.8c0-1 .8-1.8 1.8-1.8.6 0 1.1.3 1.3.8.2-.5.7-.8 1.3-.8 1 0 1.8.8 1.8 1.8 0 1.8-3.1 3.8-3.1 3.8z"/>',
+ musique:'<path d="M9 18V5.5L19 3.5V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>'};
+const icon=id=>`<svg class="caticon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[id]||ICONS.accueil}</svg>`;
+/* En-tête commun des rubriques : icône de la catégorie, titre, intro, filet. */
+function head(title,intro,id){return `<div class="sechead">${icon(id)}<h2>${title}</h2>${intro?`<p class="muted">${intro}</p>`:""}</div>`}
+/* Tête de Shiba unique : dans le brand de index.html, à droite de « Alexis & Mounia », fenêtre « Mochi » au survol. */
 /* Onglet courant dans le hash d'URL (#/nourriture, #/deco…) : actualiser
    la page reste sur le même onglet, comme Mon Espace Pro. Robe reste
    verrouillée après actualisation (robeOpen repart toujours à false). */
@@ -344,7 +360,7 @@ function vAccueil(){return `<div class="eyebrow"><span>ORGANISATION DU MARIAGE</
   ${next.map(t=>`<p class="nextline"><span>${esc(t.text)}</span>${t.due?`<span class="muted">${new Date(t.due+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})}</span>`:""}</p>`).join("")}</div>`:""})()}
  <h3 class="rubriques">Les rubriques</h3>
  <div class="grid">${CATS.slice(1).map((c,i)=>{const n=catCount(c[0]);
-  return `<button class="cat" style="border-top:4px solid ${ACCENTS[i%4]}" onclick="go('${c[0]}')"><span class="cat-top">${SHIBA}<span class="cat-arrow">\u2192</span></span><b>${c[1]}${c[0]==="robe"?" \uD83D\uDD12":""}</b><span>${c[0]==="robe"?"Espace privé de Mounia":n?n+" élément"+(n>1?"s":""):"À commencer"}</span></button>`}).join("")}</div>
+  return `<button class="cat" style="border-top:4px solid ${ACCENTS[i%4]}" onclick="go('${c[0]}')"><span class="cat-top">${icon(c[0])}<span class="cat-arrow">\u2192</span></span><b>${c[1]}${c[0]==="robe"?" \uD83D\uDD12":""}</b><span>${c[0]==="robe"?"Espace privé de Mounia":n?n+" élément"+(n>1?"s":""):"À commencer"}</span></button>`}).join("")}</div>
  <h3 class="rubriques">Par où commencer</h3>
  <div class="tiles home-tiles">
  <button class="tile home-tile" onclick="go('lieu')"><b>Visiter des lieux</b><span>Notez les lieux visités, leurs points positifs, leurs points négatifs, le mobilier, le traiteur, les boissons et leurs prix.</span></button>
@@ -397,7 +413,7 @@ function vRobe(){if(!robeOpen)return `<div class="card lock">
  ${robeMsg?`<p class="warn">${esc(robeMsg)}</p>`:""}
  <button class="btn" style="width:100%" onclick="openRobe()">${S.robe.code?"Ouvrir l'espace robe":"Créer l'espace secret"}</button></div>`;
  const items=S.robe.items.map((x,i)=>({...x,i})).filter(x=>matchF("robe",x.type,x.status));
- return `${head("L'espace robe de Mounia","Ici, on parle de la robe, des essayages et des accessoires — à l'abri des regards d'Alexis.")}
+ return `${head("L'espace robe de Mounia","Ici, on parle de la robe, des essayages et des accessoires — à l'abri des regards d'Alexis.","robe")}
  <div class="toolbar"><button class="btn" onclick="newFiche('robe')">Ajouter</button>${photoInput("addRobePhoto")}
  <button class="btn ghost small" onclick="robeOpen=false;render()">Refermer l'espace robe</button>
  <button class="btn ghost small" onclick="changeCode=!changeCode;render()">Changer le code secret</button></div>
@@ -449,7 +465,7 @@ function foodEst(){const p=num(S.food.price),c=confirmed();
  return "≈ <b>"+eur(p*c)+"</b> pour les "+c+" invité(s) confirmé(s) ("+eur(p)+" par personne)."}
 function vNourriture(){const f=S.food;const PH={Entrée:"Ex. Velouté de potimarron, éclats de châtaigne",Plat:"Ex. Magret de canard, sauce aux cèpes",Dessert:"Ex. Pavlova aux fruits rouges",Boissons:"Ex. Champagne, vins, jus et softs",Gâteau:"Ex. Pièce montée, parfum et nombre de parts","Menu enfants":"Ex. Nuggets maison, purée, glace"};
  const regimes=S.guests.filter(g=>g.name.trim()&&g.regime.trim()&&g.reply!=="Non");
- return `${head("Nourriture","Buffet ou menu, à choisir en haut, puis les plats partie par partie : entrée, plat, dessert, boissons, gâteau et menu enfants. Écrivez directement dans les lignes, notez la dégustation et le prix par personne — les régimes des invités sont rappelés en bas. Pas de vin d'honneur, c'est décidé.")}
+ return `${head("Nourriture","Buffet ou menu, à choisir en haut, puis les plats partie par partie : entrée, plat, dessert, boissons, gâteau et menu enfants. Écrivez directement dans les lignes, notez la dégustation et le prix par personne — les régimes des invités sont rappelés en bas. Pas de vin d'honneur, c'est décidé.","nourriture")}
  <div class="toolbar"><button class="btn ghost" onclick="newFiche('nourriture')">Ajouter avec les détails</button></div>
  ${fiche&&fiche.view==="nourriture"?ficheHtml():""}
  <p class="eyebrow2">LE FORMAT DU REPAS</p>
@@ -480,7 +496,7 @@ function vNourriture(){const f=S.food;const PH={Entrée:"Ex. Velouté de potimar
    --- DÉCORATION (lien Pinterest, notes, photos) ---
    ========================================= */
 function vDeco(){const items=S.deco.items.map((x,i)=>({...x,i})).filter(x=>matchF("deco",x.type,x.status));
- return `${head("Décoration","Palette de couleurs, fleurs, tables, lumière : l'ambiance du grand jour.")}
+ return `${head("Décoration","Palette de couleurs, fleurs, tables, lumière : l'ambiance du grand jour.","deco")}
  <div class="card"><p style="margin:0">Des idées de décoration plein la tête ? <a href="https://pinterest.fr" target="_blank" rel="noopener">Aller sur Pinterest.fr</a></p></div>
  <div class="card"><h3 style="margin-top:0">Vos couleurs</h3>
  <p class="muted">La palette du mariage : elle guidera fleurs, papeterie, tenues du cortège…</p>
@@ -524,7 +540,7 @@ function saveEnvelope(){const v=$("#env-input").value;
 function vBudget(){const filled=S.budget.filter(r=>r.what.trim());
  const rows=S.budget.map((r,i)=>({...r,i})).filter(r=>r.what.trim()?matchF("budget",r.category):(filters.budget||"Tout")==="Tout");
  const tot=filled.reduce((a,r)=>a+num(r.total),0),dep=filled.reduce((a,r)=>a+num(r.deposit),0);
- return `${head("Budget","Quatre colonnes à remplir vous-mêmes : ce que c'est, le prix total, l'acompte versé, et le reste à payer se calcule tout seul. La ligne Alliances est déjà écrite, à vous de mettre son prix.")}
+ return `${head("Budget","Quatre colonnes à remplir vous-mêmes : ce que c'est, le prix total, l'acompte versé, et le reste à payer se calcule tout seul. La ligne Alliances est déjà écrite, à vous de mettre son prix.","budget")}
  <div id="budgettotals">${budgetTotals()}</div>
  <div class="toolbar"><button class="btn ghost" onclick="newFiche('budget')">Ajouter avec les détails</button></div>
  ${filterBar("budget",filled.length)}
@@ -544,7 +560,7 @@ function vBudget(){const filled=S.budget.filter(r=>r.what.trim());
 /* =========================================
    --- LIEU (lieux visités, positif / négatif / prix) ---
    ========================================= */
-function vLieu(){return `${head("Le lieu","")}
+function vLieu(){return `${head("Le lieu","","lieu")}
  <div class="toolbar"><button class="btn" onclick="newFiche('lieu')">Ajouter un lieu</button>${photoInput("addLieuPhotoDirect")}</div>
  <h3>Lieux visités</h3>
  ${fiche&&fiche.view==="lieu"?ficheHtml():""}
@@ -571,7 +587,7 @@ function vInvites(){const named=S.guests.filter(g=>g.name.trim());
  const cnt=r=>people(named.filter(g=>g.reply===r));
  const rows=S.guests.map((g,i)=>({...g,i})).filter(g=>g.name.trim()?matchF("invites",g.side,g.reply):(filters.invites||"Tout")==="Tout");
  const dot={"Pas invité":"#7c6f57","En attente":"#ee6c1a","Oui":"#2f7d4f","Non":"#b23a48"};
- return `${head("Invités","Une ligne par invité, quatre colonnes : le numéro, son nom, s'il a répondu, et son régime alimentaire. Le côté et les accompagnants se règlent dans la fiche de chacun (le crayon), et le plan de table a son propre onglet ci-dessous.")}
+ return `${head("Invités","Une ligne par invité, quatre colonnes : le numéro, son nom, s'il a répondu, et son régime alimentaire. Le côté et les accompagnants se règlent dans la fiche de chacun (le crayon), et le plan de table a son propre onglet ci-dessous.","invites")}
  <div class="toolbar"><span class="seg">
  <button class="${guestTab==="liste"?"on":""}" onclick="guestTab='liste';render()">Liste des invités</button>
  <button class="${guestTab==="plan"?"on":""}" onclick="guestTab='plan';render()">Plan de table</button></span></div>
@@ -639,7 +655,7 @@ function vTaches(){const filled=S.tasks.filter(t=>t.text.trim());
  const rows=S.tasks.map((t,i)=>({...t,i}))
   .filter(t=>t.text.trim()?matchF("taches",t.category):(filters.taches||"Tout")==="Tout")
   .sort((a,b)=>(a.text.trim()?0:1)-(b.text.trim()?0:1)||(a.done?1:0)-(b.done?1:0)||(a.due||"9999").localeCompare(b.due||"9999"));
- return `${head("Tâches & rétroplanning","Deux colonnes : écrivez la tâche, puis cochez la case à côté quand elle est réalisée. L'échéance et la catégorie se règlent dans la fiche (le crayon).")}
+ return `${head("Tâches & rétroplanning","Deux colonnes : écrivez la tâche, puis cochez la case à côté quand elle est réalisée. L'échéance et la catégorie se règlent dans la fiche (le crayon).","taches")}
  <div class="toolbar"><button class="btn ghost" onclick="newFiche('taches')">Ajouter avec les détails</button></div>
  ${filterBar("taches",filled.length)}
  <p class="muted">${filled.length?filled.filter(t=>t.done).length+" tâche(s) réalisée(s) sur "+filled.length+".":"20 lignes prêtes à remplir — écrivez une tâche dans une ligne, elle s'enregistre toute seule."}</p>
@@ -654,7 +670,7 @@ function vTaches(){const filled=S.tasks.filter(t=>t.text.trim());
  <div class="toolbar"><button class="btn" onclick="addRow('tasks',{text:'',done:false,category:'Autre',due:'',notes:''})">Ajouter une ligne</button></div>`}
 function vPrestataires(){const filled=S.vendors.filter(v=>v.name.trim());
  const rows=S.vendors.map((v,i)=>({...v,i})).filter(v=>v.name.trim()?matchF("prestataires",v.what):(filters.prestataires||"Tout")==="Tout");
- return `${head("Prestataires","Cinq colonnes : le nom du prestataire, ce qu'il va faire, puis les cases à cocher — devis choisi, validé, payé. Le montant du devis et le contact se règlent dans la fiche (le crayon).")}
+ return `${head("Prestataires","Cinq colonnes : le nom du prestataire, ce qu'il va faire, puis les cases à cocher — devis choisi, validé, payé. Le montant du devis et le contact se règlent dans la fiche (le crayon).","prestataires")}
  <div class="toolbar"><button class="btn ghost" onclick="newFiche('prestataires')">Ajouter avec les détails</button></div>
  ${filterBar("prestataires",filled.length)}
  <p class="muted">${filled.length?filled.length+" prestataire(s) sur la liste, "+S.vendors.filter(v=>!v.name.trim()).length+" ligne(s) libre(s) pour la suite.":"20 lignes prêtes à remplir — écrivez un prestataire dans une ligne, il s'enregistre tout seul."}</p>
@@ -674,7 +690,7 @@ function vPrestataires(){const filled=S.vendors.filter(v=>v.name.trim());
    --- JOUR J (planning 24 heures vierge) ---
    ========================================= */
 function vJourJ(){const n=S.jourj.filter(r=>r.text.trim()).length;
- return `${head("Le déroulé du Jour J","Le planning des 24 heures, vierge pour l'instant : écrivez ce qui se passe à chaque heure, des préparatifs jusqu'au bout de la soirée. Chaque ligne s'enregistre toute seule.")}
+ return `${head("Le déroulé du Jour J","Le planning des 24 heures, vierge pour l'instant : écrivez ce qui se passe à chaque heure, des préparatifs jusqu'au bout de la soirée. Chaque ligne s'enregistre toute seule.","jourj")}
  <p class="muted">${n?n+" heure(s) remplie(s) sur 24.":"Planning vierge — complétez-le heure par heure, quand vous serez prêts."}</p>
  <div class="tablewrap"><table><tr><th>Heure</th><th>Ce qui se passe</th></tr>
  ${S.jourj.map((r,i)=>`<tr class="${i<6?"night":""}"><td style="width:110px" class="hour">${esc(r.hour)}</td>
@@ -690,7 +706,7 @@ const MOMENTS=["Entrée cérémonie","Échange des vœux","Sortie cérémonie","
 function vMusique(){const filled=S.music.filter(m=>m.title.trim());
  const rows=S.music.map((m,i)=>({...m,i})).filter(m=>m.title.trim()?matchF("musique",m.moment):(filters.musique||"Tout")==="Tout");
  const forb=S.forbidden.filter(m=>m.title.trim()).length;
- return `${head("Musique","Cent lignes en colonnes pour choisir vos musiques : le numéro, le titre, l'artiste et le moment. Écrivez directement dans les cases, chaque musique s'enregistre toute seule. Les notes se règlent dans la fiche (le crayon), et les chansons interdites sont tout en bas, à transmettre au DJ.")}
+ return `${head("Musique","Cent lignes en colonnes pour choisir vos musiques : le numéro, le titre, l'artiste et le moment. Écrivez directement dans les cases, chaque musique s'enregistre toute seule. Les notes se règlent dans la fiche (le crayon), et les chansons interdites sont tout en bas, à transmettre au DJ.","musique")}
  <div class="card"><p style="margin:0">Envie d'écouter et de préparer vos playlists ? <a href="https://open.spotify.com" target="_blank" rel="noopener">Aller sur Spotify</a></p></div>
  <div class="toolbar"><button class="btn ghost" onclick="newFiche('musique')">Ajouter avec les détails</button></div>
  ${filterBar("musique",filled.length)}
@@ -731,7 +747,7 @@ let pendingPhoto=null, ideaFav=false, sketchFav=false;
 function vIdees(){const f=ideaFilter;
  const match=x=>(!f.q||(x.title+" "+(x.text||"")+" "+(x.theme||"")).toLowerCase().includes(f.q.toLowerCase()))
   &&(f.chip==="Tout"||(f.chip==="Préférées"?x.fav:f.chip==="Sketch"?!!x.img:x.theme===f.chip||x.status===f.chip));
- return `${head("Idées &amp; sketchs","Toutes les idées à plat, rangées par thème : notes, liens Pinterest, photos d'inspiration et sketchs dessinés à la main. Mettez un cœur sur les préférées, dites si chacune est à garder, à réfléchir ou abandonnée — et transformez une idée à garder en tâche ou en ligne de budget en un toucher.")}
+ return `${head("Idées &amp; sketchs","Toutes les idées à plat, rangées par thème : notes, liens Pinterest, photos d'inspiration et sketchs dessinés à la main. Mettez un cœur sur les préférées, dites si chacune est à garder, à réfléchir ou abandonnée — et transformez une idée à garder en tâche ou en ligne de budget en un toucher.","idees")}
  <p class="muted">${S.ideas.length+S.sketchs.length?(S.ideas.length+S.sketchs.length)+" idée(s) et sketch(s) · "+[...S.ideas,...S.sketchs].filter(x=>x.fav).length+" préférée(s) · "+[...S.ideas,...S.sketchs].filter(x=>x.status==="À garder").length+" à garder":"Votre mur d'idées, à remplir"}</p>
  <div class="tiles">
  <button class="tile" onclick="document.getElementById('ideaform').scrollIntoView({behavior:'smooth'})"><b>Noter une idée</b>
@@ -871,15 +887,15 @@ const VIEWS={accueil:vAccueil,robe:vRobe,nourriture:vNourriture,deco:vDeco,budge
  idees:vIdees,invites:vInvites,taches:vTaches,prestataires:vPrestataires,jourj:vJourJ,musique:vMusique};
 function render(){
  $("#navlinks").innerHTML=CATS.map(c=>{const n=(c[0]==="accueil"||c[0]==="robe")?0:catCount(c[0]);
-  return `<button class="${cur===c[0]?"on":""}" onclick="go('${c[0]}')">${SHIBA}<span>${c[1]}</span>${c[0]==="robe"?'<span class="nav-side">\uD83D\uDD12</span>':n?`<span class="nav-side">${n}</span>`:""}</button>`}).join("");
+  return `<button class="${cur===c[0]?"on":""}" onclick="go('${c[0]}')">${icon(c[0])}<span>${c[1]}</span>${c[0]==="robe"?'<span class="nav-side">\uD83D\uDD12</span>':n?`<span class="nav-side">${n}</span>`:""}</button>`}).join("");
  const bottom=[["accueil","Accueil"],["robe","Robe"],["nourriture","Nourriture"],["deco","Déco"],["budget","Budget"]];
  $("#bottombar").innerHTML=bottom.map(([id,label])=>
-  `<button class="${cur===id?"on":""}" onclick="go('${id}')">${SHIBA}<span>${label}</span></button>`).join("")
+  `<button class="${cur===id?"on":""}" onclick="go('${id}')">${icon(id)}<span>${label}</span></button>`).join("")
   +`<button class="${sommaire?"on":""}" onclick="sommaire=!sommaire;render()"><span class="gridicon">▦</span><span>Sommaire</span></button>`;
  $("#sommaire").innerHTML=sommaire?`<div class="sheet"><div class="sheethead"><h3>Sommaire</h3>
   <button class="iconbtn" aria-label="Fermer le menu" onclick="sommaire=false;render()">✕</button></div>
   ${CATS.map(c=>{const n=(c[0]==="accueil"||c[0]==="robe")?0:catCount(c[0]);
-   return `<button class="sheetlink ${cur===c[0]?"on":""}" onclick="go('${c[0]}')">${SHIBA}<span>${c[1]}</span>${c[0]==="robe"?'<span class="nav-side">🔒</span>':n?`<span class="nav-side">${n}</span>`:""}</button>`}).join("")}</div>`:"";
+   return `<button class="sheetlink ${cur===c[0]?"on":""}" onclick="go('${c[0]}')">${icon(c[0])}<span>${c[1]}</span>${c[0]==="robe"?'<span class="nav-side">🔒</span>':n?`<span class="nav-side">${n}</span>`:""}</button>`}).join("")}</div>`:"";
  $("#main").innerHTML=(toastMsg?`<div class="toast">${esc(toastMsg)}</div>`:"")+`<section class="on">${VIEWS[cur]()}</section>`;
  if(cur==="idees")initSketch();
  if(cur==="lieu")S.lieu.forEach((l,i)=>{window["addLieuPhoto"+i]=input=>readPhoto(input,src=>{l.photos.push(src);save();render()})});
