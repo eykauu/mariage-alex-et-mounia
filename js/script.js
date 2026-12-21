@@ -299,16 +299,37 @@ function nouveautes(id){const moi=nomActuel();if(!moi)return 0;
  const vu=S.vu&&S.vu[moi]&&S.vu[moi][id];if(!(vu>0))return 0;
  return catItems(id).filter(x=>evenements(x).some(([n,t])=>n!==moi&&t>vu)).length}
 const dernierEvenement=id=>Math.max(0,...catItems(id).flatMap(x=>evenements(x).map(([,t])=>t)));
-/* Ouvrir une catégorie = ses nouveautés sont vues pour cette personne. */
-function marquerVu(id){const moi=nomActuel();if(!moi)return;
- if(id==="robe"){if(moi==="Alexis"||!robeOpen)return;
+/* Ouvrir une catégorie = ses nouveautés sont vues pour cette personne.
+   Survoler sa pastille (pointeur fin, Maxime 2026-12-21) fait exactement
+   la même chose, avec la même persistance, sans ouvrir la catégorie :
+   la pastille disparaît et ne réapparaît pas au rechargement.
+   Robe au survol : seulement si la personne a déjà déverrouillé l'espace
+   au moins une fois (présence de S.robe.vu[moi], comme pour l'affichage
+   de la pastille) ; le survol ne déverrouille rien et ne révèle rien,
+   et jamais pour Alexis. */
+function marquerVu(id,survol){const moi=nomActuel();if(!moi)return;
+ if(id==="robe"){if(moi==="Alexis"||robeInterdite())return;
+  if(survol){if(!(S.robe.vu&&S.robe.vu[moi]>0)||nouveautes("robe")<=0)return}
+  else if(!robeOpen)return;
   S.robe.vu=S.robe.vu||{};
   const cible=Math.max(S.robe.vu[moi]||0,dernierEvenement("robe"))||Date.now();
   if(S.robe.vu[moi]!==cible){S.robe.vu[moi]=cible;saveVu()}return}
  assurerVu();
  if(nouveautes(id)>0){S.vu[moi][id]=Math.max(S.vu[moi][id]||0,dernierEvenement(id));saveVu()}}
+/* Survol de la pastille : appareils avec pointeur fin uniquement
+   (souris/trackpad) ; sur tactile sans survol, rien ne change,
+   ouvrir la catégorie reste le geste qui marque vu. */
+const pointeurFin=()=>!!(window.matchMedia&&matchMedia("(hover:hover) and (pointer:fine)").matches);
+function badgeSurvol(id){if(!pointeurFin()||nouveautes(id)<=0)return;
+ marquerVu(id,true);render()}
+/* Pastille totale du bouton Sommaire (barre téléphone/iPad) : la
+   survoler marque vu toutes les catégories concernées, mêmes règles. */
+function badgeToutSurvol(){if(!pointeurFin())return;
+ let fait=false;for(const c of visibleCats())
+  if(nouveautes(c[0])>0){marquerVu(c[0],true);fait=true}
+ if(fait)render()}
 const badgeHtml=id=>{const n=nouveautes(id);
- return n?`<span class="badge" title="${n} nouveauté${n>1?"s":""} non vue${n>1?"s":""}" aria-label="${n} nouveauté${n>1?"s":""} non vue${n>1?"s":""}">${n>99?"99+":n}</span>`:""};
+ return n?`<span class="badge" onmouseenter="badgeSurvol('${id}')" title="${n} nouveauté${n>1?"s":""} non vue${n>1?"s":""} — survoler pour marquer comme vu" aria-label="${n} nouveauté${n>1?"s":""} non vue${n>1?"s":""}">${n>99?"99+":n}</span>`:""};
 /* Icônes catégories trait fin (capture Maxime 2026-12-21) : maison, robe,
    toque, fleur, portefeuille, ampoule, épingle, invités, presse-papiers,
    étoile prestataires, calendrier-cœur Jour J, note de musique. */
@@ -1049,7 +1070,7 @@ function render(){
  $("#bottombar").innerHTML=bottom.map(([id,label])=>
   `<button class="${cur===id?"on":""}" onclick="go('${id}')">${icon(id)}<span>${label}</span>${badgeHtml(id)}</button>`).join("")
    +(()=>{const tot=cats.reduce((a,c)=>a+nouveautes(c[0]),0);
-   return `<button class="${sommaire?"on":""}" onclick="sommaire=!sommaire;render()"><span class="gridicon">▦</span><span>Sommaire</span>${tot?`<span class="badge" aria-label="${tot} nouveautés non vues">${tot>99?"99+":tot}</span>`:""}</button>`})();
+   return `<button class="${sommaire?"on":""}" onclick="sommaire=!sommaire;render()"><span class="gridicon">▦</span><span>Sommaire</span>${tot?`<span class="badge" onmouseenter="badgeToutSurvol()" title="${tot} nouveauté${tot>1?"s":""} non vue${tot>1?"s":""} — survoler pour marquer comme vu" aria-label="${tot} nouveautés non vues">${tot>99?"99+":tot}</span>`:""}</button>`})();
  $("#sommaire").innerHTML=sommaire?`<div class="sheet"><div class="sheethead"><h3>Sommaire</h3>
   <button class="iconbtn" aria-label="Fermer le menu" onclick="sommaire=false;render()">✕</button></div>
   ${cats.map(c=>
