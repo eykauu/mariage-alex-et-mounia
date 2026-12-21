@@ -5,10 +5,10 @@ Uniquement si Storage est activé (voir GUIDE-FIREBASE.md,
 attention au plan Blaze possible).
 
 Principe :
-- photos/robe/... : les 5 comptes (protection par le code
+- photos/robe/... : les 6 comptes (protection par le code
   secret Robe côté interface, décision Maxime 2026-12-21).
 - photos/<autre dossier>/... : Maxime, Pauline, Mounia,
-  Alexis, organisatrice.
+  Alexis, organisatrice, Kiki.
 - Images uniquement, 5 Mo maximum par photo.
 - Tout le reste est interdit.
 
@@ -26,7 +26,8 @@ service firebase.storage {
         'pauline@mariage.local',
         'mounia@mariage.local',
         'alexis@mariage.local',
-        'organisatrice@mariage.local'
+        'organisatrice@mariage.local',
+        'kiki@mariage.local'
       ];
     }
     function imageLegere() {
@@ -34,13 +35,13 @@ service firebase.storage {
         && request.resource.contentType.matches('image/.*');
     }
 
-    // Photos de la robe : les 5 comptes, code secret côté interface.
+    // Photos de la robe : les 6 comptes, code secret côté interface.
     match /photos/robe/{fichier=**} {
       allow read: if estMembre();
       allow write: if estMembre() && imageLegere();
     }
 
-    // Toutes les autres photos du site : les 5 comptes.
+    // Toutes les autres photos du site : les 6 comptes.
     match /photos/{dossier}/{fichier=**} {
       allow read: if estMembre();
       allow write: if estMembre() && imageLegere();

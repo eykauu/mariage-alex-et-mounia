@@ -2,7 +2,7 @@
 
 ÉTAT AU 2026-12-21 : configuration BRANCHÉE dans
 `js/firebase.js` (projet « MariageA-M », mariagea-m).
-Les 5 comptes sont créés et vérifiés dans Authentication,
+Les 5 premiers comptes sont créés et vérifiés dans Authentication ; le 6e, Kiki, reste à créer et les règles à republier,
 les règles Firestore sont publiées, Firestore est en
 production sur eur3, le domaine eykauu.github.io est
 autorisé, forfait Spark, Storage NON activé (photos en
@@ -44,9 +44,12 @@ depuis les données locales du premier appareil connecté.
    → activer le premier interrupteur → « Enregistrer ».
    (Ne pas activer le lien e-mail sans mot de passe.)
 
-## 4. Les 5 comptes — CRÉÉS ET VÉRIFIÉS le 2026-12-21
+## 4. Les comptes — 5 CRÉÉS ET VÉRIFIÉS le 2026-12-21, Kiki à créer
 
-Onglet « Users » → « Ajouter un utilisateur », cinq fois.
+Onglet « Users » → « Ajouter un utilisateur ». Sixième compte
+« Kiki » demandé par Maxime le 2026-12-21 17:43 : compte
+kiki@mariage.local à créer dans la console et règles Firestore
+mises à jour à republier (étapes console à confirmer).
 Les adresses sont internes et ne seront jamais affichées
 sur le site : chacun tape juste son nom d'utilisateur.
 
@@ -57,6 +60,7 @@ sur le site : chacun tape juste son nom d'utilisateur.
 | mounia@mariage.local | date de naissance de Mounia | Mounia |
 | alexis@mariage.local | date de naissance d'Alexis | Alexis |
 | organisatrice@mariage.local | à définir avec elle | Organisatrice |
+| kiki@mariage.local | à définir avec Maxime | Kiki |
 
 Aucun mot de passe n'est écrit dans le code du site, dans
 ce guide ni dans la mémoire de Muse.
@@ -117,7 +121,7 @@ base64 dans les données partagées. Pour activer plus tard :
 1. Ouvrir le site : l'écran de connexion Terrasse apparaît.
 2. Se connecter « Alexis » : l'onglet Robe est visible mais
    verrouillé par le code secret ; sans le code, rien ne
-   s'affiche. Idem pour Maxime, Pauline, l'organisatrice.
+   s'affiche. Idem pour Maxime, Pauline, l'organisatrice, Kiki.
 3. Se connecter « Mounia » : même code secret demandé,
    reverrouillage en quittant l'onglet ou en actualisant.
 4. Modifier une tâche sur un appareil : elle apparaît sur

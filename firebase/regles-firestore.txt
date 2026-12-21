@@ -4,10 +4,11 @@ RÈGLES FIRESTORE — site mariage Alex et Mounia
 
 Principe :
 - Document mariage/partage (tout le site sauf la robe) :
-  seuls Maxime, Pauline, Mounia, Alexis et l'organisatrice
+  seuls Maxime, Pauline, Mounia, Alexis, l'organisatrice
+  et Kiki
   peuvent lire et écrire.
 - Document mariage/robe (espace robe) :
-  les 5 comptes connectés peuvent le lire et l'écrire.
+  les 6 comptes connectés peuvent le lire et l'écrire.
   Décision de Maxime (2026-12-21) : « tout le monde peut voir
   du moment qu'on a le mot de passe. Il la protège. »
   La protection est donc le code secret Robe dans l'interface
@@ -36,16 +37,17 @@ service cloud.firestore {
         'pauline@mariage.local',
         'mounia@mariage.local',
         'alexis@mariage.local',
-        'organisatrice@mariage.local'
+        'organisatrice@mariage.local',
+        'kiki@mariage.local'
       ];
     }
 
-    // Tout le site sauf l'espace robe : les 5 comptes.
+    // Tout le site sauf l'espace robe : les 6 comptes.
     match /mariage/partage {
       allow read, write: if estMembre();
     }
 
-    // Espace robe : les 5 comptes, protection par le code
+    // Espace robe : les 6 comptes, protection par le code
     // secret côté interface (décision Maxime 2026-12-21).
     match /mariage/robe {
       allow read, write: if estMembre();

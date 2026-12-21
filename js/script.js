@@ -34,23 +34,40 @@ function defaults(){return{
  jourjExtra:[],
  food:{format:"",price:"",tasting:"",sections:{Entrée:blank(3,{name:"",note:"",status:"Idée"}),Plat:blank(3,{name:"",note:"",status:"Idée"}),Dessert:blank(3,{name:"",note:"",status:"Idée"}),Boissons:blank(3,{name:"",note:"",status:"Idée"}),Gâteau:blank(3,{name:"",note:"",status:"Idée"}),"Menu enfants":blank(3,{name:"",note:"",status:"Idée"})}},
  lieu:[], deco:{notes:"",photos:[],palette:["#f08c28","#dd3c3c","#d283e7","#f2e382","#adec83"],items:[]},
- robe:{code:"",notes:"",photos:[],items:[],essayages:blank(5,{date:"",note:""})},
- ideas:[], sketchs:[], hero:"", envelope:"15000", dateExact:"", dateMonth:"2028-06"
+ robe:{code:"",notes:"",photos:[],items:[],essayages:blank(5,{date:"",note:""}),sigNotes:{},vu:{}},
+ ideas:[], sketchs:[], hero:"", envelope:"15000", dateExact:"", dateMonth:"2028-06", signatures:{}, vu:{}
 }}
 /* Normalisation : anciennes données ou forme inattendue -> structure sûre,
    tableaux complétés aux lignes par défaut (120 invités, 100 musiques…). */
 function normalize(raw){
  const d=defaults(),o=(raw&&typeof raw==="object"&&!Array.isArray(raw))?raw:{};
  const str=v=>typeof v==="string"?v:(v==null?"":String(v));
+ /* Signatures personnelles (Maxime 2026-12-21) : ajoutePar/modifiePar/
+    aimePar conservés tels quels, jamais inventés pour l'existant. */
+ const NOMS=["Maxime","Pauline","Mounia","Alexis","l'organisatrice","Kiki"];
+ const aime=v=>(Array.isArray(v)?v:[]).map(str).filter((x,i,a)=>NOMS.includes(x)&&a.indexOf(x)===i);
+ const sig=x=>({ajoutePar:str(x&&x.ajoutePar),modifiePar:str(x&&x.modifiePar),
+  ajouteLe:typeof (x&&x.ajouteLe)==="number"?x.ajouteLe:0,modifieLe:typeof (x&&x.modifieLe)==="number"?x.modifieLe:0});
+ const coeur=x=>{const a=aime(x&&x.aimePar);const brut=(x&&x.aimeLe&&typeof x.aimeLe==="object")?x.aimeLe:{};
+  const aimeLe={};for(const n of a)if(typeof brut[n]==="number"&&brut[n]>0)aimeLe[n]=brut[n];
+  return{aimePar:a,aimeLe,fav:a.length>0||!!(x&&x.fav),favLegacy:!!(x&&x.fav)&&!a.length}};
+ /* « Vu » par personne et par catégorie (badges nouveautés) : horodatages
+    conservés tels quels, noms inconnus et valeurs invalides écartés. */
+ const vuNorm=v=>{const out={};if(v&&typeof v==="object")for(const n of NOMS){
+   const c=v[n];if(c&&typeof c==="object"){out[n]={};
+    for(const k in c)if(typeof c[k]==="number"&&c[k]>0)out[n][k]=c[k]}}return out};
+ const vuRobeNorm=v=>{const out={};if(v&&typeof v==="object")for(const n of NOMS)
+   if(typeof v[n]==="number"&&v[n]>0)out[n]=v[n];return out};
  const rows=(v,def,min,defRows)=>{const a=Array.isArray(v)?v:[];const out=a.map(r=>{const x=(r&&typeof r==="object")?r:{};const y={...def,...x};
-   for(const k in def)y[k]=typeof def[k]==="boolean"?!!x[k]:str(x[k]);return y});
+   for(const k in def)y[k]=typeof def[k]==="boolean"?!!x[k]:str(x[k]);
+   Object.assign(y,sig(x),coeur(x));return y});
   while(out.length<min)out.push(defRows?{...defRows[out.length]}:{...def});return out};
  const photos=v=>(Array.isArray(v)?v:[]).filter(x=>x&&typeof x==="object"&&typeof x.src==="string")
-   .map(x=>({src:x.src,name:str(x.name)}));
+   .map(x=>({src:x.src,name:str(x.name),...sig(x)}));
  const f=(o.food&&typeof o.food==="object")?o.food:{};
  const sec=(f.sections&&typeof f.sections==="object")?f.sections:{};
  const sections={};for(const k in d.food.sections){const a=Array.isArray(sec[k])?sec[k]:[];
-  sections[k]=a.map(v=>typeof v==="string"?{name:v,note:"",status:"Idée"}:{name:str(v&&v.name),note:str(v&&v.note),status:str(v&&v.status)||"Idée"});
+  sections[k]=a.map(v=>typeof v==="string"?{name:v,note:"",status:"Idée",...sig(null)}:{name:str(v&&v.name),note:str(v&&v.note),status:str(v&&v.status)||"Idée",...sig(v)});
   while(sections[k].length<3)sections[k].push({name:"",note:"",status:"Idée"})}
  const robe=(o.robe&&typeof o.robe==="object")?o.robe:{};
  const deco=(o.deco&&typeof o.deco==="object")?o.deco:{};
@@ -58,9 +75,9 @@ function normalize(raw){
   guests:rows(o.guests,{name:"",reply:"Pas invité",regime:"",table:"",side:"Commun",plus:"0"},120)
     .map(g=>({...g,reply:(!g.reply||g.reply==="Pas encore invité")?"Pas invité":g.reply,side:g.side||"Commun",plus:String(Math.max(0,Math.min(10,parseInt(g.plus,10)||0)))})),
   jourjExtra:(Array.isArray(o.jourjExtra)?o.jourjExtra:[]).filter(x=>x&&typeof x==="object")
-    .map(x=>({hour:str(x.hour),text:str(x.text),notes:str(x.notes)})),
+    .map(x=>({hour:str(x.hour),text:str(x.text),notes:str(x.notes),...sig(x)})),
   tables:(Array.isArray(o.tables)?o.tables:[]).filter(t=>t&&typeof t==="object")
-    .map((t,i)=>({id:str(t.id)||"t"+i,name:str(t.name),seats:t.seats==null?8:t.seats})),
+    .map((t,i)=>({id:str(t.id)||"t"+i,name:str(t.name),seats:t.seats==null?8:t.seats,...sig(t)})),
   budget:rows(o.budget,{what:"",total:"",deposit:"",category:"Autre",notes:""},20,d.budget),
   tasks:rows(o.tasks,{text:"",done:false,category:"Autre",due:"",notes:""},20),
   vendors:rows(o.vendors,{name:"",what:"Traiteur",quote:false,valid:false,paid:false,price:"",notes:""},20),
@@ -71,27 +88,31 @@ function normalize(raw){
   lieu:(Array.isArray(o.lieu)?o.lieu:[]).filter(l=>l&&typeof l==="object").map(l=>({
     name:str(l.name),price:str(l.price),plus:str(l.plus),minus:str(l.minus),
     mobilier:str(l.mobilier),traiteur:str(l.traiteur),boissons:str(l.boissons),
-    photos:(Array.isArray(l.photos)?l.photos:[]).filter(x=>typeof x==="string")})),
+    photos:(Array.isArray(l.photos)?l.photos:[]).filter(x=>typeof x==="string"),...sig(l),...coeur(l)})),
   deco:{notes:str(deco.notes),photos:photos(deco.photos),
     palette:(Array.isArray(deco.palette)&&deco.palette.length?deco.palette.map(str):[...d.deco.palette]),
     items:((Array.isArray(deco.items)?deco.items:[]).filter(x=>x&&typeof x==="object").map(x=>({
       title:str(x.title),type:str(x.type)||"Fleurs",status:str(x.status)||"Idée",price:str(x.price),
-      notes:str(x.notes),photo:str(x.photo)})))
-      .concat(photos(deco.photos).map(ph=>({title:ph.name||"Photo de déco",type:"Autre",status:"Idée",price:"",notes:"",photo:ph.src})))},
+      notes:str(x.notes),photo:str(x.photo),...sig(x),...coeur(x)})))
+      .concat(photos(deco.photos).map(ph=>({title:ph.name||"Photo de déco",type:"Autre",status:"Idée",price:"",notes:"",photo:ph.src,...sig(ph),...coeur(null)})))},
   robe:{code:str(robe.code),notes:str(robe.notes),photos:photos(robe.photos),
     items:(Array.isArray(robe.items)?robe.items:[]).filter(x=>x&&typeof x==="object").map(x=>({
       title:str(x.title),type:str(x.type)||"Robe",status:str(x.status)||"À essayer",price:str(x.price),
-      date:str(x.date),notes:str(x.notes),photo:str(x.photo)})),
-    essayages:rows(robe.essayages,{date:"",note:""},5)},
+      date:str(x.date),notes:str(x.notes),photo:str(x.photo),...sig(x),...coeur(x)})),
+    essayages:rows(robe.essayages,{date:"",note:""},5),sigNotes:sig(robe.sigNotes),vu:vuRobeNorm(robe.vu)},
   ideas:(Array.isArray(o.ideas)?o.ideas:[]).filter(x=>x&&typeof x==="object").map(x=>({
     title:str(x.title),theme:str(x.theme),status:str(x.status),link:str(x.link),
-    text:str(x.text),fav:!!x.fav,photo:str(x.photo),inTask:!!x.inTask,inBudget:!!x.inBudget,
-    createdAt:typeof x.createdAt==="number"?x.createdAt:0,signePar:str(x.signePar)})),
+    text:str(x.text),photo:str(x.photo),inTask:!!x.inTask,inBudget:!!x.inBudget,
+    createdAt:typeof x.createdAt==="number"?x.createdAt:0,signePar:str(x.signePar),
+    ...sig({...x,ajoutePar:str(x.ajoutePar)||str(x.signePar).replace(/^Signé par /,"")}),...coeur(x)})),
    sketchs:(Array.isArray(o.sketchs)?o.sketchs:[]).filter(x=>x&&typeof x==="object").map(x=>({
     title:str(x.title),name:str(x.name),theme:str(x.theme),status:str(x.status),
-    text:str(x.text),fav:!!x.fav,img:str(x.img),createdAt:typeof x.createdAt==="number"?x.createdAt:0,signePar:str(x.signePar)})),
+    text:str(x.text),img:str(x.img),createdAt:typeof x.createdAt==="number"?x.createdAt:0,signePar:str(x.signePar),
+    ...sig({...x,ajoutePar:str(x.ajoutePar)||str(x.signePar).replace(/^Signé par /,"")}),...coeur(x)})),
   hero:str(o.hero), envelope:str(o.envelope)||"15000", dateExact:str(o.dateExact),
-  dateMonth:str(o.dateMonth)||"2028-06"
+  dateMonth:str(o.dateMonth)||"2028-06",
+  signatures:Object.fromEntries(Object.entries((o.signatures&&typeof o.signatures==="object")?o.signatures:{}).map(([k,v])=>[k,sig(v)])),
+  vu:vuNorm(o.vu)
  }}
 let S;
 try{const raw=localStorage.getItem(KEY);S=normalize(raw?JSON.parse(raw):null)}
@@ -109,18 +130,53 @@ const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));quotaWarned
    « robe » (Mounia uniquement, voir js/firebase.js). Temporisé pour
    ne pas envoyer à chaque caractère tapé. */
 const MF=window.MariageFirebase||{actif:false,utilisateur:null,peutVoirRobe:()=>false};
-let syncTimer=null, applyingRemote=false, derniereSignature=null, remotePending=null;
+let syncTimer=null, applyingRemote=false, derniereSignature=null, remotePending=null, vuEnAttente=false;
 const save=()=>{saveLocal();
  if(!MF.actif||!MF.utilisateur||applyingRemote)return;
  clearTimeout(syncTimer);
  syncTimer=setTimeout(()=>{const partage={...S};delete partage.robe;
   MF.enregistrer(partage,MF.peutVoirRobe()?S.robe:null)},800)};
-/* Catégories visibles : Robe visible pour les 5 comptes connectés
+/* Catégories visibles : Robe visible pour les 6 comptes connectés
    (décision Maxime : tout le monde peut voir avec le code secret,
    qui reste la protection ; sans le code, rien ne s'affiche). */
+/* Enregistrer un « vu » sans risquer d'écraser Firestore avec un
+   cache local périmé avant l'arrivée des données distantes :
+   local tout de suite, synchro dès que le distant est reçu. */
+const saveVu=()=>{saveLocal();
+ if(!MF.actif||!MF.utilisateur)return;
+ if(MF._pret)save();else vuEnAttente=true};
 const visibleCats=()=>CATS.filter(c=>c[0]!=="robe"||!MF.actif||!MF.utilisateur||MF.peutVoirRobe());
 const robeInterdite=()=>MF.actif&&MF.utilisateur&&!MF.peutVoirRobe();
 const signatureActuelle=()=>MF.actif&&MF.utilisateur?"Signé par "+MF.utilisateur.nom:"";
+/* --- Signatures personnelles (Maxime 2026-12-21) ---
+   Petit texte italique sous chaque élément alimenté : « Ajouté par X »
+   à la création, « Modifié par Y » ensuite, « Aimé par X et Y » pour
+   les cœurs (un cœur par personne connectée). Rien n'est inventé pour
+   les données existantes sans auteur : la signature naît à la première
+   modification par une personne connectée. */
+const nomActuel=()=>MF.actif&&MF.utilisateur?MF.utilisateur.nom:"";
+function signer(obj,forceModif){if(!obj||typeof obj!=="object")return;const nom=nomActuel();if(!nom)return;
+ const now=Date.now();
+ if(!obj.ajoutePar){obj.ajoutePar=nom;obj.ajouteLe=now}
+ else if(forceModif||nom!==obj.ajoutePar||now-(obj.ajouteLe||0)>5*60*1000){obj.modifiePar=nom;obj.modifieLe=now}}
+function signerScalaire(cle,forceModif){S.signatures=S.signatures||{};S.signatures[cle]=S.signatures[cle]||{};
+ signer(S.signatures[cle],forceModif)}
+const sigTexte=o=>{if(!o)return"";const p=[];
+ if(o.ajoutePar)p.push("Ajouté par "+o.ajoutePar);
+ if(o.modifiePar)p.push("Modifié par "+o.modifiePar);return p.join(" · ")};
+const sigHtml=o=>{const t=sigTexte(o);return t?`<div class="sigline">${esc(t)}</div>`:""};
+const aimeTexte=o=>{const a=(o&&o.aimePar)||[];if(!a.length)return"";
+ return "Aimé par "+(a.length===1?a[0]:a.slice(0,-1).join(", ")+" et "+a[a.length-1])};
+const aimeHtml=o=>{const t=aimeTexte(o);return t?`<div class="sigline">${esc(t)}</div>`:""};
+const coeurHtml=(liste,i,x)=>`<button class="heart ${x.fav?"on":""}" aria-label="Aimer" title="Aimer" onclick="toggleCoeur(${liste},${i})">♥</button>`;
+function toggleCoeur(liste,i){const x=liste[i];if(!x)return;const nom=nomActuel();
+ if(!nom){x.fav=!x.fav;save();render();return}
+ x.aimePar=Array.isArray(x.aimePar)?x.aimePar:[];
+ x.aimeLe=(x.aimeLe&&typeof x.aimeLe==="object")?x.aimeLe:{};
+ const j=x.aimePar.indexOf(nom);
+ if(j>=0){x.aimePar.splice(j,1);delete x.aimeLe[nom]}
+ else{x.aimePar.push(nom);x.aimeLe[nom]=Date.now()}
+ x.fav=x.aimePar.length>0||!!x.favLegacy;save();render()}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* Montant au format français : « 1 234,56 », « 2.000 » = 2000, « 45.50 » accepté.
    Saisie invalide (1e5, lettres, négatif) -> 0, jamais de faux chiffre silencieux. */
@@ -136,7 +192,18 @@ const $=s=>document.querySelector(s);
 /* =========================================
    --- SAISIE & PHOTOS (champs liés aux données, compression 900 px) ---
    ========================================= */
-function setPath(path,val){const p=path.split(".");let o=S;for(let i=0;i<p.length-1;i++)o=o[p[i]];o[p[p.length-1]]=val;save()}
+function setPath(path,val){const p=path.split(".");let o=S;for(let i=0;i<p.length-1;i++)o=o[p[i]];o[p[p.length-1]]=val;
+ /* Signature de la ligne/section modifiée (seulement si elle est remplie). */
+ const scalaires={"food.price":"foodPrice","food.tasting":"foodTasting","deco.notes":"decoNotes"};
+ if(scalaires[path]){if(String(val).trim())signerScalaire(scalaires[path])}
+ else if(path==="robe.notes"){if(String(val).trim())signer(S.robe.sigNotes=S.robe.sigNotes||{})}
+ else{const parent=p.slice(0,-1).reduce((a,k)=>a&&a[k],S);
+  const cle={guests:"name",budget:"what",tasks:"text",vendors:"name",music:"title",forbidden:"title",jourj:"text",tables:"name"}[p[0]];
+  const rempli=parent&&typeof parent==="object"&&(cle?String(parent[cle]||"").trim()
+   :p[0]==="food"?String(parent.name||"").trim()
+   :(p[0]==="robe"&&p[1]==="essayages")?(String(parent.date||"").trim()||String(parent.note||"").trim()):false);
+  if(rempli)signer(parent)}
+ save()}
 document.addEventListener("input",e=>{const el=e.target.closest("[data-path]");if(!el)return;
  setPath(el.dataset.path,el.type==="checkbox"?el.checked:el.value);
  if(el.dataset.seats!==undefined){const c=$("#seats-"+el.dataset.seats);
@@ -180,6 +247,68 @@ function catCount(id){const f=a=>a.filter(x=>x).length;switch(id){
  case "jourj":return f(S.jourj.map(r=>r.text.trim()));
  case "musique":return f(S.music.map(m=>m.title.trim()));
  default:return 0}}
+/* =========================================
+   --- BADGES NOUVEAUTÉS NON VUES (Maxime 2026-12-21) ---
+   Le petit chiffre à côté d'une catégorie = nombre d'éléments
+   ajoutés / modifiés / aimés par une AUTRE personne depuis la
+   dernière visite de cette catégorie par la personne connectée.
+   « Vu » stocké dans les données partagées (S.vu[nom][catégorie]
+   = horodatage), donc il suit la personne d'un appareil à l'autre.
+   Pour la robe, le « vu » vit dans le document robe séparé
+   (S.robe.vu[nom]) : rien de l'activité robe ne transite par les
+   données partagées, et sa seule présence prouve que la personne
+   a déjà déverrouillé l'espace au moins une fois.
+   Premier chargement : « vu » initialisé à maintenant, aucun
+   badge géant sur l'historique. Anciens éléments sans horodatage
+   ou sans auteur : jamais comptés, rien n'est inventé.
+   ========================================= */
+function catItems(id){const sg=S.signatures||{};switch(id){
+ case "accueil":return[sg.hero,sg.date];
+ case "robe":return[...S.robe.items,...S.robe.photos,...S.robe.essayages,S.robe.sigNotes];
+ case "nourriture":return[...Object.values(S.food.sections).flat(),sg.foodFormat,sg.foodPrice,sg.foodTasting];
+ case "deco":return[...S.deco.items,sg.decoPalette,sg.decoNotes];
+ case "budget":return[...S.budget,sg.envelope];
+ case "idees":return[...S.ideas,...S.sketchs];
+ case "lieu":return S.lieu;
+ case "invites":return[...S.guests,...S.tables];
+ case "taches":return S.tasks;
+ case "prestataires":return S.vendors;
+ case "jourj":return[...S.jourj,...S.jourjExtra];
+ case "musique":return[...S.music,...S.forbidden];
+ default:return[]}}
+/* Événements signés d'un élément : [personne, horodatage]. */
+const evenements=x=>{if(!x||typeof x!=="object")return[];const ev=[];
+ if(x.ajoutePar&&x.ajouteLe>0)ev.push([x.ajoutePar,x.ajouteLe]);
+ if(x.modifiePar&&x.modifieLe>0)ev.push([x.modifiePar,x.modifieLe]);
+ if(x.aimeLe)for(const n in x.aimeLe)if(x.aimeLe[n]>0)ev.push([n,x.aimeLe[n]]);
+ return ev};
+/* Initialise le « vu » de la personne connectée si besoin (migration
+   douce : l'existant est considéré comme déjà vu). */
+function assurerVu(){const moi=nomActuel();if(!moi)return;
+ S.vu=S.vu||{};let change=false;
+ if(!S.vu[moi]){S.vu[moi]={};change=true}
+ for(const c of CATS)if(c[0]!=="robe"&&!(S.vu[moi][c[0]]>0)){S.vu[moi][c[0]]=Date.now();change=true}
+ if(change)saveVu()}
+function nouveautes(id){const moi=nomActuel();if(!moi)return 0;
+ if(id==="robe"){
+  /* Jamais de badge robe pour Alexis, ni avant un premier
+     déverrouillage par cette personne : aucune fuite d'activité. */
+  if(moi==="Alexis"||robeInterdite())return 0;
+  const vu=S.robe.vu&&S.robe.vu[moi];if(!(vu>0))return 0;
+  return catItems(id).filter(x=>evenements(x).some(([n,t])=>n!==moi&&t>vu)).length}
+ const vu=S.vu&&S.vu[moi]&&S.vu[moi][id];if(!(vu>0))return 0;
+ return catItems(id).filter(x=>evenements(x).some(([n,t])=>n!==moi&&t>vu)).length}
+const dernierEvenement=id=>Math.max(0,...catItems(id).flatMap(x=>evenements(x).map(([,t])=>t)));
+/* Ouvrir une catégorie = ses nouveautés sont vues pour cette personne. */
+function marquerVu(id){const moi=nomActuel();if(!moi)return;
+ if(id==="robe"){if(moi==="Alexis"||!robeOpen)return;
+  S.robe.vu=S.robe.vu||{};
+  const cible=Math.max(S.robe.vu[moi]||0,dernierEvenement("robe"))||Date.now();
+  if(S.robe.vu[moi]!==cible){S.robe.vu[moi]=cible;saveVu()}return}
+ assurerVu();
+ if(nouveautes(id)>0){S.vu[moi][id]=Math.max(S.vu[moi][id]||0,dernierEvenement(id));saveVu()}}
+const badgeHtml=id=>{const n=nouveautes(id);
+ return n?`<span class="badge" title="${n} nouveauté${n>1?"s":""} non vue${n>1?"s":""}" aria-label="${n} nouveauté${n>1?"s":""} non vue${n>1?"s":""}">${n>99?"99+":n}</span>`:""};
 /* Icônes catégories trait fin (capture Maxime 2026-12-21) : maison, robe,
    toque, fleur, portefeuille, ampoule, épingle, invités, presse-papiers,
    étoile prestataires, calendrier-cœur Jour J, note de musique. */
@@ -306,7 +435,7 @@ function saveFiche(){const t=ficheTarget(fiche.view,fiche.i);if(!t){fiche=null;r
   if(k==="moment"&&v==="À choisir")v="";
   if(k==="plus")v=String(Math.max(0,Math.min(10,parseInt(v,10)||0)));
   t[k]=v}
- fiche=null;save();render()}
+ signer(t,true);fiche=null;save();render()}
 
 let draftIdea=null,draftSketch=null;
 function captureDrafts(){ /* formulaire d'idée + sketch en cours, conservés entre onglets */
@@ -351,20 +480,20 @@ function saveDateForm(){const month=$("#d-month").value,exact=$("#d-exact").valu
  if(month)S.dateMonth=month;
  if(exact){const d=new Date(exact+"T12:00:00");S.dateMonth=exact.slice(0,7);S.dateExact=String(d.getDate())}
  else S.dateExact="";
- dateForm=false;save();render()}
+ dateForm=false;signerScalaire("date",true);save();render()}
 function countdown(){return countdownText()}
-function addHeroPhoto(input){readPhoto(input,src=>{S.hero=src;save();render()},"accueil")}
+function addHeroPhoto(input){readPhoto(input,src=>{S.hero=src;signerScalaire("hero",true);save();render()},"accueil")}
 /* =========================================
    --- ACCUEIL (photo, compte à rebours, catégories) ---
    ========================================= */
 function vAccueil(){return `<div class="eyebrow"><span>ORGANISATION DU MARIAGE</span><span>2028</span></div>
  <h1 class="hand">Mariage<br>Mounia et Alexis <span class="yr">2028</span></h1>
  <figure class="hero"><img class="hero-photo" src="${S.hero||"img/photo.jpg"}" alt="Mounia et Alexis" onerror="this.onerror=null;this.src=PHOTO_SECOURS">
- <figcaption><span>MOUNIA &amp; ALEXIS</span><label class="change-photo">Changer la photo<input type="file" accept="image/*" hidden onchange="addHeroPhoto(this)"></label></figcaption></figure>
+ <figcaption><span>MOUNIA &amp; ALEXIS</span>${sigHtml(S.signatures&&S.signatures.hero)}<label class="change-photo">Changer la photo<input type="file" accept="image/*" hidden onchange="addHeroPhoto(this)"></label></figcaption></figure>
  <div class="infostrip"><div><span>DATE</span><b>${esc(dateLabel())}</b><small>${S.dateExact?"":"Jour exact à fixer"}</small></div>
  <div><span>COMPTE À REBOURS</span><b id="cd">${countdownText()}</b><small>avant le grand jour</small></div>
  <div><span>LIEU</span><b>${esc((S.lieu.find(l=>l.reserved&&l.name.trim())||{}).name||"À choisir")}</b></div></div>
- <p class="center"><button class="linkbtn" onclick="setExactDate()">${S.dateExact?"Changer la date":"Préciser la date"}</button></p>
+ ${sigHtml(S.signatures&&S.signatures.date)}<p class="center"><button class="linkbtn" onclick="setExactDate()">${S.dateExact?"Changer la date":"Préciser la date"}</button></p>
  ${dateForm?`<div class="card"><div class="form">
  <label>Mois prévu<input id="d-month" type="month" value="${esc(S.dateMonth||"2028-06")}"></label>
  <label>Jour exact (si connu)<input id="d-exact" type="date" value="${S.dateExact?targetDate().toISOString().slice(0,10):""}"></label></div>
@@ -375,10 +504,10 @@ function vAccueil(){return `<div class="eyebrow"><span>ORGANISATION DU MARIAGE</
    .sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999")).slice(0,5);
   return next.length?`<div class="nexttasks"><div class="nexthead"><h3 class="rubriques">Prochaines tâches</h3>
   <button class="linkbtn" onclick="go('taches')">Tout voir</button></div>
-  ${next.map(t=>`<p class="nextline"><span>${esc(t.text)}</span>${t.due?`<span class="muted">${new Date(t.due+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})}</span>`:""}</p>`).join("")}</div>`:""})()}
+  ${next.map(t=>`<p class="nextline"><span>${esc(t.text)}${sigHtml(t)}</span>${t.due?`<span class="muted">${new Date(t.due+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})}</span>`:""}</p>`).join("")}</div>`:""})()}
  <h3 class="rubriques">Les rubriques</h3>
  <div class="grid${robeInterdite()?" sans-robe":""}">${visibleCats().slice(1).map((c,i)=>{const n=catCount(c[0]);
-  return `<button class="cat" style="border-top:4px solid ${ACCENTS[i%4]}" onclick="go('${c[0]}')"><span class="cat-top">${icon(c[0])}<span class="cat-arrow">\u2192</span></span><b>${c[1]}${c[0]==="robe"?" \uD83D\uDD12":""}</b><span>${c[0]==="robe"?"Espace privé de Mounia":n?n+" élément"+(n>1?"s":""):"À commencer"}</span></button>`}).join("")}</div>
+  return `<button class="cat" style="border-top:4px solid ${ACCENTS[i%4]}" onclick="go('${c[0]}')"><span class="cat-top">${icon(c[0])}<span class="cat-top-droite">${badgeHtml(c[0])}<span class="cat-arrow">\u2192</span></span></span><b>${c[1]}${c[0]==="robe"?" \uD83D\uDD12":""}</b><span>${c[0]==="robe"?"Espace privé de Mounia":n?n+" élément"+(n>1?"s":""):"À commencer"}</span></button>`}).join("")}</div>
  <h3 class="rubriques">Par où commencer</h3>
  <div class="tiles home-tiles">
  <button class="tile home-tile" onclick="go('lieu')"><b>Visiter des lieux</b><span>Notez les lieux visités, leurs points positifs, leurs points négatifs, le mobilier, le traiteur, les boissons et leurs prix.</span></button>
@@ -397,7 +526,7 @@ function vAccueil(){return `<div class="eyebrow"><span>ORGANISATION DU MARIAGE</
 /* =========================================
    --- SAUVEGARDE DE SECOURS (export / import JSON) ---
    ========================================= */
-function exportData(){const data={...S,robe:{code:"",notes:"",photos:[],items:[],essayages:[]}};
+function exportData(){const data={...S,robe:{code:"",notes:"",photos:[],items:[],essayages:[],sigNotes:{},vu:{}}};
  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
  a.download="mariage-mounia-alexis-sauvegarde.json";a.click();
@@ -415,7 +544,11 @@ function importData(input){const f=input.files[0];if(!f)return;
   catch(e){alert("Ce fichier n'est pas une sauvegarde lisible (JSON attendu).")}};
  r.readAsText(f)}
 function confirmImport(){if(!pendingImport)return;const data=pendingImport.data,n=pendingImport.n;
- data.robe=S.robe;S=data;robeOpen=false;draftIdea=null;draftSketch=null;pendingImport=null;save();
+ data.robe=S.robe;S=data;robeOpen=false;
+ /* Import : pas de badge géant sur l'historique restauré pour la
+    personne qui importe (les « vu » des autres sont conservés). */
+ const moiImp=nomActuel();if(moiImp){S.vu=S.vu||{};S.vu[moiImp]={};
+  for(const c of CATS)if(c[0]!=="robe")S.vu[moiImp][c[0]]=Date.now()}draftIdea=null;draftSketch=null;pendingImport=null;save();
  toast("Sauvegarde importée : "+n+" élément(s) restauré(s). L'espace robe n'a pas été touché.")}
 /* =========================================
    --- ROBE (espace privé de Mounia, protégé par code) ---
@@ -445,19 +578,19 @@ function vRobe(){if(robeInterdite())return `<div class="card lock"><p style="fon
   ${x.photo?`<img src="${x.photo}" alt="">`:""}<b>${esc(x.title)}</b>
   <p><span class="pill">${esc(x.type)}</span> <span class="pill">${esc(x.status)}</span></p>
   ${x.date?`<p class="muted">${esc(x.date)}</p>`:""}${x.notes?`<p>${esc(x.notes)}</p>`:""}
-  ${x.price?`<p><b>${eur(num(x.price))}</b></p>`:""}
-  <div class="toolbar">${pencil("robe",x.i)}${trashBtn("robe-"+x.i)}</div>
+  ${x.price?`<p><b>${eur(num(x.price))}</b></p>`:""}${sigHtml(x)}${aimeHtml(x)}
+  <div class="toolbar">${coeurHtml("S.robe.items",x.i,x)}${pencil("robe",x.i)}${trashBtn("robe-"+x.i)}</div>
   ${confirmBox("robe-"+x.i,`Supprimer « ${x.title} » ?`,`S.robe.items.splice(${x.i},1);save();render()`)}
   </div>`).join("")}</div>`
  :`<p class="muted">${S.robe.items.length?"Rien ne correspond à ce filtre ou à cette recherche. Essayez « Tout » ou un autre mot.":"Rien ici pour l'instant. Ajoutez un modèle repéré, un essayage à venir ou une photo — Alexis ne verra rien."}</p>`}
  <div class="card"><h3 style="margin-top:0">Notes</h3>
- <textarea data-path="robe.notes" rows="6" style="width:100%" placeholder="Modèles essayés, boutiques, prix, coups de cœur…">${esc(S.robe.notes)}</textarea></div>
+ <textarea data-path="robe.notes" rows="6" style="width:100%" placeholder="Modèles essayés, boutiques, prix, coups de cœur…">${esc(S.robe.notes)}</textarea>${S.robe.notes.trim()?sigHtml(S.robe.sigNotes):""}</div>
  <div class="card"><h3 style="margin-top:0">Essayages</h3><div class="tablewrap"><table>
  <tr><th>Date</th><th>Note</th></tr>
- ${S.robe.essayages.map((e,i)=>`<tr><td>${inp(`robe.essayages.${i}.date`,e.date,"","date")}</td><td>${inp(`robe.essayages.${i}.note`,e.note,"Boutique, modèle…")}</td></tr>`).join("")}
+ ${S.robe.essayages.map((e,i)=>`<tr><td>${inp(`robe.essayages.${i}.date`,e.date,"","date")}</td><td>${inp(`robe.essayages.${i}.note`,e.note,"Boutique, modèle…")}${(e.date||e.note.trim())?sigHtml(e):""}</td></tr>`).join("")}
  </table></div><div class="toolbar"><button class="btn ghost small" onclick="addRow('robe.essayages',{date:'',note:''})">Ajouter une ligne</button></div></div>
  <div class="card"><h3 style="margin-top:0">Photos</h3>
- <div class="photos">${S.robe.photos.map((ph,i)=>`<figure><img src="${ph.src}"><figcaption>${esc(ph.name)} <button class="btn ghost small" onclick="confirmDel='robephoto-${i}';render()">✕</button></figcaption>
+ <div class="photos">${S.robe.photos.map((ph,i)=>`<figure><img src="${ph.src}"><figcaption>${esc(ph.name)} <button class="btn ghost small" onclick="confirmDel='robephoto-${i}';render()">✕</button>${sigHtml(ph)}</figcaption>
  ${confirmBox("robephoto-"+i,`Supprimer « ${ph.name} » ?`,`S.robe.photos.splice(${i},1);save();render()`)}</figure>`).join("")}</div>
  <div class="toolbar">${photoInput("addRobePhoto")}</div></div>`}
 function openRobe(){const v=$("#robecode").value.trim();
@@ -465,15 +598,15 @@ function openRobe(){const v=$("#robecode").value.trim();
  if(!/^\d{4}$/.test(v)){robeMsg="Le code doit faire exactement 4 chiffres.";render();return}
  if(!S.robe.code){const v2=($("#robecode2")||{}).value||"";
   if(v2.trim()!==v){robeMsg="Les deux codes ne correspondent pas.";render();return}
-  S.robe.code=hash(v);save();robeOpen=true;robeMsg="";render()}
- else if(hash(v)===S.robe.code){robeOpen=true;robeTries=0;robeMsg="";render()}
+  S.robe.code=hash(v);robeOpen=true;robeMsg="";marquerVu("robe");save();render()}
+ else if(hash(v)===S.robe.code){robeOpen=true;robeTries=0;robeMsg="";marquerVu("robe");render()}
  else{robeTries++;if(robeTries>=5){robeLockUntil=Date.now()+10*60*1000;robeTries=0}
   robeMsg="Ce n'est pas le bon code. Après 5 essais ratés, l'espace se verrouille 10 minutes.";render()}}
 function saveNewCode(){const v=$("#robenew").value.trim();
  if(!/^\d{4}$/.test(v))return alert("Le code doit faire exactement 4 chiffres.");
  S.robe.code=hash(v);changeCode=false;save();toast("Code secret changé.")}
 function addRobePhoto(i){const name=i.files[0]?i.files[0].name.replace(/\.[^.]+$/,""):"Robe";
- readPhoto(i,src=>{S.robe.items.push({title:name,type:"Robe",status:"À essayer",price:"",date:"",notes:"",photo:src});save();render()},"robe")}
+ readPhoto(i,src=>{const it={title:name,type:"Robe",status:"À essayer",price:"",date:"",notes:"",photo:src};signer(it);S.robe.items.push(it);save();render()},"robe")}
 function delPhoto(where,i){confirmDel=where+"photo-"+i;render()}
 /* =========================================
    --- NOURRITURE (buffet ou menu, sans vin d'honneur) ---
@@ -488,15 +621,15 @@ function vNourriture(){const f=S.food;const PH={Entrée:"Ex. Velouté de potimar
  <div class="toolbar"><button class="btn ghost" onclick="newFiche('nourriture')">Ajouter avec les détails</button></div>
  ${fiche&&fiche.view==="nourriture"?ficheHtml():""}
  <p class="eyebrow2">LE FORMAT DU REPAS</p>
- <div class="tiles format">${[["Buffet","Chacun se sert, plusieurs plats au choix"],["Menu","Servi à table, plat après plat"]].map(x=>`<button class="tile ${f.format===x[0]?"chosen":""}" onclick="S.food.format='${x[0]}';save();toast('Format ${x[0].toLowerCase()} enregistré.')"><b>${x[0]}</b><span>${x[1]}</span>${f.format===x[0]?'<span class="chosen-note">✓ C\'est le format choisi</span>':""}</button>`).join("")}</div>
- ${f.format?"":'<p class="muted">Pas encore choisi : touchez Buffet ou Menu quand ce sera décidé, vous pourrez changer d\'avis.</p>'}
+ <div class="tiles format">${[["Buffet","Chacun se sert, plusieurs plats au choix"],["Menu","Servi à table, plat après plat"]].map(x=>`<button class="tile ${f.format===x[0]?"chosen":""}" onclick="S.food.format='${x[0]}';signerScalaire('foodFormat',true);save();toast('Format ${x[0].toLowerCase()} enregistré.')"><b>${x[0]}</b><span>${x[1]}</span>${f.format===x[0]?'<span class="chosen-note">✓ C\'est le format choisi</span>':""}</button>`).join("")}</div>
+ ${f.format?sigHtml(S.signatures&&S.signatures.foodFormat):""}${f.format?"":'<p class="muted">Pas encore choisi : touchez Buffet ou Menu quand ce sera décidé, vous pourrez changer d\'avis.</p>'}
  <div class="card"><div class="form">
  <label>Prix par personne (€)<input inputmode="decimal" data-path="food.price" value="${esc(f.price)}" placeholder="Ex. 85"></label></div>
- <p class="muted" id="foodest">${foodEst()}</p></div>
+ <p class="muted" id="foodest">${foodEst()}</p>${f.price.trim()?sigHtml(S.signatures&&S.signatures.foodPrice):""}</div>
  ${Object.keys(f.sections).map(sec=>{const n=f.sections[sec].filter(v=>v.name.trim()).length;return `<div class="card"><h3 style="margin-top:0">${esc(sec)} <span class="muted" style="font-size:.65em">${n?n+" plat(s) noté(s)":"rien d'écrit pour l'instant"}</span></h3>
   <div class="tablewrap"><table class="foodtable"><tr><th>Plat</th><th>Note</th><th class="statuscol">Statut</th><th></th></tr>
   ${f.sections[sec].map((v,i)=>`<tr>
-   <td><input data-path="food.sections.${sec}.${i}.name" value="${esc(v.name)}" placeholder="${i===0?esc(PH[sec]):"Autre plat…"}"></td>
+   <td><input data-path="food.sections.${sec}.${i}.name" value="${esc(v.name)}" placeholder="${i===0?esc(PH[sec]):"Autre plat…"}">${v.name.trim()?sigHtml(v):""}</td>
    <td><input data-path="food.sections.${sec}.${i}.note" value="${esc(v.note)}" placeholder="Note"></td>
    <td class="statuscol">${sel(`food.sections.${sec}.${i}.status`,v.status,["Idée","À déguster","Dégusté","Validé"])}</td>
    <td class="actions">${v.name.trim()?`<button class="iconbtn" aria-label="Modifier" onclick="openFiche('nourriture',${i},'${sec}')">✏️</button>${trashBtn("food-"+sec+"-"+i)}`:""}</td></tr>
@@ -506,7 +639,7 @@ function vNourriture(){const f=S.food;const PH={Entrée:"Ex. Velouté de potimar
  <div class="card"><h3 style="margin-top:0">Note pour la dégustation</h3>
  <p class="muted">Date du rendez-vous chez le traiteur, ce qui a été goûté, ce qui a plu ou déçu, ce qu'il faut ajuster…</p>
  <label><b>Votre note</b><textarea data-path="food.tasting" rows="4" style="width:100%" placeholder="Ex. Dégustation le… : l'entrée était parfaite, le plat un peu salé, demander moins de sauce…">${esc(f.tasting)}</textarea></label>
- <div class="toolbar"><button class="btn" onclick="save();toast('Note de dégustation enregistrée.')">Enregistrer la note</button></div></div>
+ ${f.tasting.trim()?sigHtml(S.signatures&&S.signatures.foodTasting):""}<div class="toolbar"><button class="btn" onclick="signerScalaire('foodTasting',true);save();toast('Note de dégustation enregistrée.')">Enregistrer la note</button></div></div>
  <div class="card"><h3 style="margin-top:0">Régimes des invités</h3>
  ${regimes.length?`<p>${regimes.length} invité(s) avec un régime particulier, à signaler au traiteur :</p>`+
    regimes.map(g=>`<p>• <b>${esc(g.name)}</b> — ${esc(g.regime)} <span class="pill">${esc(g.reply)}</span></p>`).join("")
@@ -520,20 +653,20 @@ function vDeco(){const items=S.deco.items.map((x,i)=>({...x,i})).filter(x=>match
  <div class="card"><h3 style="margin-top:0">Vos couleurs</h3>
  <p class="muted">La palette du mariage : elle guidera fleurs, papeterie, tenues du cortège…</p>
  <div class="palette">${S.deco.palette.map((c,i)=>`<span><input type="color" aria-label="Couleur ${i+1} de la palette" value="${esc(c)}" onchange="S.deco.palette[${i}]=this.value;render()"><br>${esc(c)}</span>`).join("")}</div>
- <div class="toolbar"><button class="btn" onclick="save();toast('Palette enregistrée.')">Enregistrer la palette</button></div></div>
+ ${sigHtml(S.signatures&&S.signatures.decoPalette)}<div class="toolbar"><button class="btn" onclick="signerScalaire('decoPalette',true);save();toast('Palette enregistrée.')">Enregistrer la palette</button></div></div>
  <div class="toolbar"><button class="btn" onclick="newFiche('deco')">Ajouter</button>${photoInput("addDecoPhoto")}</div>
  ${filterBar("deco",S.deco.items.length)}
  ${fiche&&fiche.view==="deco"?ficheHtml():""}
  ${items.length?`<div class="gallery">${items.map(x=>`<div class="gcard">
   ${x.photo?`<img src="${x.photo}" alt="">`:""}<b>${esc(x.title)}</b>
   <p><span class="pill">${esc(x.type)}</span> <span class="pill">${esc(x.status)}</span></p>
-  ${x.notes?`<p>${esc(x.notes)}</p>`:""}${x.price?`<p><b>${eur(num(x.price))}</b></p>`:""}
-  <div class="toolbar">${pencil("deco",x.i)}${trashBtn("deco-"+x.i)}</div>
+  ${x.notes?`<p>${esc(x.notes)}</p>`:""}${x.price?`<p><b>${eur(num(x.price))}</b></p>`:""}${sigHtml(x)}${aimeHtml(x)}
+  <div class="toolbar">${coeurHtml("S.deco.items",x.i,x)}${pencil("deco",x.i)}${trashBtn("deco-"+x.i)}</div>
   ${confirmBox("deco-"+x.i,`Supprimer « ${x.title} » ?`,`S.deco.items.splice(${x.i},1);save();render()`)}
   </div>`).join("")}</div>`
  :`<p class="muted">${S.deco.items.length?"Rien ne correspond à ce filtre ou à cette recherche. Essayez « Tout » ou un autre mot.":"Aucun élément de déco pour l'instant. Choisissez d'abord vos couleurs, puis ajoutez les premières idées."}</p>`}`}
 function addDecoPhoto(i){const name=i.files[0]?i.files[0].name.replace(/\.[^.]+$/,""):"Déco";
- readPhoto(i,src=>{S.deco.items.push({title:name,type:"Autre",status:"Idée",price:"",notes:"",photo:src});save();render()},"deco")}
+ readPhoto(i,src=>{const it={title:name,type:"Autre",status:"Idée",price:"",notes:"",photo:src};signer(it);S.deco.items.push(it);save();render()},"deco")}
 /* =========================================
    --- BUDGET (prix, acompte, reste à payer automatique) ---
    ========================================= */
@@ -548,14 +681,14 @@ function budgetTotals(){const tot=S.budget.reduce((a,r)=>a+num(r.total),0),dep=S
  <p class="muted">${pct} % de l'enveloppe est alloué</p>
  ${dep>tot&&tot?'<p class="warn">Les acomptes dépassent le prix total des postes : le reste à payer vaut 0 €.</p>':""}
  ${tot?Object.entries(byCat).map(([c,v])=>`<div class="catbar"><span>${esc(c)}</span><div class="progress"><i style="width:${Math.round(v/tot*100)}%"></i></div><b>${eur(v)}</b></div>`).join(""):""}
- <button class="linkbtn" onclick="envForm=!envForm;render()">Modifier l'enveloppe</button>
+ ${sigHtml(S.signatures&&S.signatures.envelope)}<button class="linkbtn" onclick="envForm=!envForm;render()">Modifier l'enveloppe</button>
  ${envForm?`<div class="form" style="margin-top:10px"><label>Budget total (€)
  <input id="env-input" inputmode="decimal" value="${esc(S.envelope)}" placeholder="Ex. 20000"></label></div>
  <div class="toolbar"><button class="btn" onclick="saveEnvelope()">Enregistrer</button>
  <button class="btn ghost" onclick="envForm=false;render()">Annuler</button></div>`:""}</div>`}
 function saveEnvelope(){const v=$("#env-input").value;
  if(num(v)<=0)return alert("Enveloppe illisible : écrivez par exemple 15 000 ou 15000.");
- S.envelope=String(num(v));envForm=false;save();render()}
+ S.envelope=String(num(v));envForm=false;signerScalaire("envelope",true);save();render()}
 function vBudget(){const filled=S.budget.filter(r=>r.what.trim());
  const rows=S.budget.map((r,i)=>({...r,i})).filter(r=>r.what.trim()?matchF("budget",r.category):(filters.budget||"Tout")==="Tout");
  const tot=filled.reduce((a,r)=>a+num(r.total),0),dep=filled.reduce((a,r)=>a+num(r.deposit),0);
@@ -567,7 +700,7 @@ function vBudget(){const filled=S.budget.filter(r=>r.what.trim());
  ${fiche&&fiche.view==="budget"?ficheHtml():""}
  <div class="tablewrap"><table><tr><th>Ce que c'est</th><th class="r">Prix total (€)</th><th class="r">Acompte (€)</th><th class="r">Reste à payer</th><th></th></tr>
  ${rows.map(r=>`<tr><td>${inp(`budget.${r.i}.what`,r.what,"Ce que c'est")}
- ${r.what.trim()?subline([r.category&&r.category!=="Autre"?r.category:"",r.notes].filter(Boolean).join(" · ")):""}</td>
+ ${r.what.trim()?subline([r.category&&r.category!=="Autre"?r.category:"",r.notes].filter(Boolean).join(" · "))+sigHtml(r):""}</td>
  <td>${inp(`budget.${r.i}.total`,r.total,"0 €")}</td>
  <td>${inp(`budget.${r.i}.deposit`,r.deposit,"0 €")}</td>
  <td data-reste="${r.i}" style="font-weight:600;white-space:nowrap">${r.total||r.deposit?(num(r.deposit)>num(r.total)?"Acompte supérieur au prix total : reste à payer 0 €.":eur(reste(r))):"—"}</td>
@@ -589,13 +722,13 @@ function vLieu(){return `${head("Le lieu","","lieu")}
   ${[["Points positifs",l.plus],["Points négatifs",l.minus],["Mobilier prêté ?",l.mobilier],
      ["Traiteur inclus ?",l.traiteur],["Boissons incluses ou à ramener ?",l.boissons]]
      .map(([k,v])=>`<p><b>${k}</b><br>${esc(v)||"—"}</p>`).join("")}
-  <p><b>Prix</b><br>${l.price?eur(num(l.price)):"—"}</p>
-  <div class="toolbar">${pencil("lieu",i)}${trashBtn("lieu-"+i)}${photoInput("addLieuPhoto"+i)}</div>
+  <p><b>Prix</b><br>${l.price?eur(num(l.price)):"—"}</p>${sigHtml(l)}${aimeHtml(l)}
+  <div class="toolbar">${coeurHtml("S.lieu",i,l)}${pencil("lieu",i)}${trashBtn("lieu-"+i)}${photoInput("addLieuPhoto"+i)}</div>
   ${confirmBox("lieu-"+i,`Supprimer « ${l.name} » ?`,`S.lieu.splice(${i},1);save();render()`)}
   </div>`).join("")}</div>`:'<p class="muted">Aucun lieu pour l\'instant.</p>'}`}
 function addLieu(){newFiche("lieu")}
 function addLieuPhotoDirect(input){const name=input.files[0]?input.files[0].name.replace(/\.[^.]+$/,""):"Lieu";
- readPhoto(input,src=>{S.lieu.push({name,price:"",plus:"",minus:"",mobilier:"",traiteur:"",boissons:"",photos:[src]});save();render()},"lieu")}
+ readPhoto(input,src=>{const it={name,price:"",plus:"",minus:"",mobilier:"",traiteur:"",boissons:"",photos:[src]};signer(it);S.lieu.push(it);save();render()},"lieu")}
 function delLieu(i){confirmDel="lieu-"+i;render()}
 function delLieuPhoto(i,j){S.lieu[i].photos.splice(j,1);save();render()}
 /* =========================================
@@ -623,7 +756,7 @@ function vInvites(){const named=S.guests.filter(g=>g.name.trim());
  <tr><th>N°</th><th>Nom de l'invité</th><th>A répondu ?</th><th>Régime alimentaire</th><th></th></tr>
  ${rows.map(g=>`<tr><td class="num">${g.i+1}</td>
  <td>${inp(`guests.${g.i}.name`,g.name,"Nom")}
- ${g.name.trim()?subline([g.side,plusOf(g)?"+"+plusOf(g)+" accompagnant(s)":"",(S.tables.find(t=>t.id===g.table)||{}).name||""].filter(Boolean).join(" · ")):""}</td>
+ ${g.name.trim()?subline([g.side,plusOf(g)?"+"+plusOf(g)+" accompagnant(s)":"",(S.tables.find(t=>t.id===g.table)||{}).name||""].filter(Boolean).join(" · "))+sigHtml(g):""}</td>
  <td><span class="dot" style="background:${dot[g.reply]||dot["Pas invité"]}"></span>${sel(`guests.${g.i}.reply`,g.reply,["Pas invité","En attente","Oui","Non"])}</td>
  <td>${inp(`guests.${g.i}.regime`,g.regime,g.name.trim()?"—":"Régime")}</td>
  <td class="actions">${g.name.trim()?pencil("invites",g.i)+trashBtn("inv-"+g.i):""}</td></tr>
@@ -642,7 +775,7 @@ function vPlan(){const named=S.guests.map((g,i)=>({...g,i})).filter(g=>g.name.tr
   return `<div class="gcard" style="border-top:4px solid ${ACCENTS[ti%4]}">
   <div class="form"><label>Nom de la table${inp(`tables.${ti}.name`,t.name,"Table…")}</label>
   <label>Places :<input type="number" inputmode="numeric" min="1" max="30" data-path="tables.${ti}.seats" data-seats="${ti}" value="${esc(t.seats)}"></label></div>
-  <p id="seats-${ti}"><b>${n} / ${cap} places</b>${n>cap?' <span style="color:var(--red);font-weight:600">'+(n-cap)+' de trop !</span>':n===cap&&n?" Table pleine":""}</p>
+  ${sigHtml(t)}<p id="seats-${ti}"><b>${n} / ${cap} places</b>${n>cap?' <span style="color:var(--red);font-weight:600">'+(n-cap)+' de trop !</span>':n===cap&&n?" Table pleine":""}</p>
   <div class="progress"><i style="width:${cap?Math.min(100,n/cap*100):0}%"></i></div>
   ${seated.length?seated.map(g=>`<p>• ${esc(g.name)}${plusOf(g)?" +"+plusOf(g):""}${g.regime.trim()?" · "+esc(g.regime):""}
    <select onchange="seat(${g.i},this.value)"><option value="${t.id}">${esc(t.name)}</option>
@@ -658,15 +791,15 @@ function vPlan(){const named=S.guests.map((g,i)=>({...g,i})).filter(g=>g.name.tr
  <div class="card"><h3 style="margin-top:0">Pas encore placés</h3>
  <p class="muted">Choisissez une table pour chacun, ils y seront assis aussitôt.${S.guests.some(g=>g.name.trim()&&g.reply==="Non")?" Les invités ayant répondu non ne sont pas proposés.":""}</p>
  ${unplaced.map(g=>`<p>• <b>${esc(g.name)}</b>${plusOf(g)?" +"+plusOf(g)+" accompagnant(s)":""}
- ${subline([g.side,"Réponse : "+g.reply,g.regime].filter(Boolean).join(" · "))}
+ ${subline([g.side,"Réponse : "+g.reply,g.regime].filter(Boolean).join(" · "))}${sigHtml(g)}
  <select onchange="if(this.value)seat(${g.i},this.value)"><option value="">${S.tables.length?"Placer à…":"Créez d'abord une table"}</option>
  ${S.tables.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select></p>`).join("")
  ||'<p class="muted">Tout le monde est placé. Beau travail !</p>'}</div>`}
 function addTable(){let n=S.tables.length+1;
  while(S.tables.some(t=>t.name==="Table "+n))n++;
- S.tables.push({id:"t"+Date.now(),name:"Table "+n,seats:8});save();render()}
+ const tb={id:"t"+Date.now(),name:"Table "+n,seats:8};signer(tb);S.tables.push(tb);save();render()}
 function delTable(ti){const id=S.tables[ti].id;S.guests.forEach(g=>{if(g.table===id)g.table=""});S.tables.splice(ti,1);save();render()}
-function seat(i,table){S.guests[i].table=table;save();render()}
+function seat(i,table){S.guests[i].table=table;signer(S.guests[i]);save();render()}
 /* =========================================
    --- TÂCHES & PRESTATAIRES ---
    ========================================= */
@@ -682,7 +815,7 @@ function vTaches(){const filled=S.tasks.filter(t=>t.text.trim());
  <div class="tablewrap"><table>
  <tr><th>Tâche</th><th>Réalisée</th><th></th></tr>
  ${rows.map(t=>`<tr><td><span class="${t.done&&t.text.trim()?"done":""}">${inp(`tasks.${t.i}.text`,t.text,"Écrire une tâche…")}</span>
- ${t.text.trim()?subline([t.category&&t.category!=="Autre"?t.category:"",t.due?"Échéance : "+new Date(t.due+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}):"",t.notes].filter(Boolean).join(" · ")):""}</td>
+ ${t.text.trim()?subline([t.category&&t.category!=="Autre"?t.category:"",t.due?"Échéance : "+new Date(t.due+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}):"",t.notes].filter(Boolean).join(" · "))+sigHtml(t):""}</td>
  <td class="chk">${chk(`tasks.${t.i}.done`,t.done)}</td>
  <td class="actions">${t.text.trim()?pencil("taches",t.i)+trashBtn("task-"+t.i):""}</td></tr>
  ${t.text.trim()?`<tr><td colspan="3">${confirmBox("task-"+t.i,`Supprimer la tâche « ${t.text} » ?`,`S.tasks.splice(${t.i},1);save();render()`)}</td></tr>`:""}`).join("")}</table></div>
@@ -697,7 +830,7 @@ function vPrestataires(){const filled=S.vendors.filter(v=>v.name.trim());
  <div class="tablewrap"><table>
  <tr><th>Nom du prestataire</th><th>Ce qu'il va faire</th><th>Devis choisi</th><th>Validé</th><th>Payé</th><th></th></tr>
  ${rows.map(v=>`<tr><td>${inp(`vendors.${v.i}.name`,v.name,"Nom")}
- ${v.name.trim()?subline([v.price?"Devis : "+eur(num(v.price)):"",v.notes].filter(Boolean).join(" · ")):""}</td>
+ ${v.name.trim()?subline([v.price?"Devis : "+eur(num(v.price)):"",v.notes].filter(Boolean).join(" · "))+sigHtml(v):""}</td>
  <td>${sel(`vendors.${v.i}.what`,v.what,FILTER_OPTS.prestataires)}</td>
  <td class="chk">${chk(`vendors.${v.i}.quote`,v.quote)}</td>
  <td class="chk">${chk(`vendors.${v.i}.valid`,v.valid)}</td>
@@ -713,10 +846,10 @@ function vJourJ(){const n=S.jourj.filter(r=>r.text.trim()).length;
  <p class="muted">${n?n+" heure(s) remplie(s) sur 24.":"Planning vierge — complétez-le heure par heure, quand vous serez prêts."}</p>
  <div class="tablewrap"><table><tr><th>Heure</th><th>Ce qui se passe</th></tr>
  ${S.jourj.map((r,i)=>`<tr class="${i<6?"night":""}"><td style="width:110px" class="hour">${esc(r.hour)}</td>
- <td class="${r.text.trim()?"filled":""}">${inp(`jourj.${i}.text`,r.text,"À compléter…")}</td></tr>`).join("")}</table></div>
+ <td class="${r.text.trim()?"filled":""}">${inp(`jourj.${i}.text`,r.text,"À compléter…")}${r.text.trim()?sigHtml(r):""}</td></tr>`).join("")}</table></div>
  ${S.jourjExtra.length?`<h3>Autres moments notés</h3>
  <p class="muted">Des moments à une heure précise (avec des minutes) notés avant le planning.</p>
- ${S.jourjExtra.map((x,i)=>`<p><b>${esc(x.hour)}</b> — ${esc(x.text)}${x.notes?" · "+esc(x.notes):""}
+ ${S.jourjExtra.map((x,i)=>`<p><b>${esc(x.hour)}</b> — ${esc(x.text)}${x.notes?" · "+esc(x.notes):""}${sigHtml(x)}
  <button class="iconbtn" aria-label="Supprimer" onclick="S.jourjExtra.splice(${i},1);save();render()">🗑️</button></p>`).join("")}`:""}`}
 /* =========================================
    --- MUSIQUE (100 lignes, lien Spotify, chansons interdites) ---
@@ -733,7 +866,7 @@ function vMusique(){const filled=S.music.filter(m=>m.title.trim());
  ${fiche&&fiche.view==="musique"?ficheHtml():""}
  <div class="tablewrap"><table><tr><th>N°</th><th>Titre de la musique</th><th>Artiste</th><th>Moment</th><th></th></tr>
  ${rows.map(m=>`<tr><td class="num">${m.i+1}</td>
- <td>${inp(`music.${m.i}.title`,m.title,"Titre")}${m.notes?subline(m.notes):""}</td>
+ <td>${inp(`music.${m.i}.title`,m.title,"Titre")}${m.notes?subline(m.notes):""}${m.title.trim()?sigHtml(m):""}</td>
  <td>${inp(`music.${m.i}.artist`,m.artist,m.title.trim()?"—":"Artiste")}</td>
  <td><select data-path="music.${m.i}.moment"><option value="" ${!m.moment?"selected":""}>À choisir</option>
  ${MOMENTS.map(o=>`<option ${o===m.moment?"selected":""}>${esc(o)}</option>`).join("")}</select></td>
@@ -743,7 +876,7 @@ function vMusique(){const filled=S.music.filter(m=>m.title.trim());
  <div class="card" style="border-top:4px solid #b23a48"><h3 style="margin-top:0;color:#b23a48">Chansons interdites</h3>
  <p class="muted">Celles qu'Alexis et Mounia ne veulent surtout pas entendre le jour J. Écrivez-les dans les lignes, puis transférez la liste au DJ.</p>
  <div class="tablewrap"><table><tr><th>N°</th><th>Titre interdit</th><th>Artiste</th><th></th></tr>
- ${S.forbidden.map((m,i)=>`<tr><td class="num">${i+1}</td><td>${inp(`forbidden.${i}.title`,m.title,"Titre interdit")}</td>
+ ${S.forbidden.map((m,i)=>`<tr><td class="num">${i+1}</td><td>${inp(`forbidden.${i}.title`,m.title,"Titre interdit")}${m.title.trim()?sigHtml(m):""}</td>
  <td>${inp(`forbidden.${i}.artist`,m.artist,"Artiste")}</td>
  <td class="actions">${m.title.trim()?trashBtn("forb-"+i):""}</td></tr>
  ${m.title.trim()?`<tr><td colspan="4">${confirmBox("forb-"+i,`Retirer « ${m.title} » des chansons interdites ?`,`S.forbidden.splice(${i},1);if(S.forbidden.length<5)S.forbidden.push({title:'',artist:''});save();render()`,"Oui, retirer")}</td></tr>`:""}`).join("")}</table></div>
@@ -836,9 +969,9 @@ function ideaList(match){const list=sortIdeas(S.ideas.map((x,i)=>({...x,i})).fil
  <li>Une idée « à garder » transformée en tâche ou en ligne de budget en un toucher.</li></ul>`;
  return list.map(x=>`<div class="idea">
  ${x.photo?`<img src="${x.photo}" style="width:100%;max-height:260px;object-fit:cover;border-radius:12px">`:""}
- <p style="margin:.4em 0"><button class="heart ${x.fav?"on":""}" onclick="S.ideas[${x.i}].fav=!S.ideas[${x.i}].fav;save();renderIdeas()">♥</button>
+ <p style="margin:.4em 0">${coeurHtml("S.ideas",x.i,x)}
  <b>${esc(x.title)}</b> <span class="pill">${esc(x.theme)}</span> <span class="pill">${esc(x.status)}</span></p>
- ${x.text?`<p>${esc(x.text)}</p>`:""}
+ ${x.text?`<p>${esc(x.text)}</p>`:""}${sigHtml(x)}${aimeHtml(x)}
  ${x.link?`<p><a href="${esc(x.link.startsWith("http")?x.link:"https://"+x.link)}" target="_blank" rel="noopener">Ouvrir le lien</a></p>`:""}
  ${x.status==="À garder"?`<div class="toolbar">
  <button class="btn ghost small" ${x.inTask?"disabled":""} onclick="ideaTo(${x.i},'task')">${x.inTask?"Déjà en tâche":"Transformer en tâche"}</button>
@@ -850,24 +983,24 @@ function ideaList(match){const list=sortIdeas(S.ideas.map((x,i)=>({...x,i})).fil
 function sketchList(match){const list=sortIdeas(S.sketchs.map((x,i)=>({...x,i})).filter(match));
  if(!list.length)return `<p class="muted">Aucun sketch enregistré pour l'instant.</p>`;
  return `<div class="photos">${list.map(x=>`<figure><img src="${x.img}">
- <figcaption>${esc(x.name||"Sketch")} · ${esc(x.theme)}<br><span class="muted">${esc(x.text||"")}</span>
- <br><button class="heart ${x.fav?"on":""}" onclick="S.sketchs[${x.i}].fav=!S.sketchs[${x.i}].fav;save();render()">♥</button>
+ <figcaption>${esc(x.name||"Sketch")} · ${esc(x.theme)}<br><span class="muted">${esc(x.text||"")}</span>${sigHtml(x)}${aimeHtml(x)}
+ <br>${coeurHtml("S.sketchs",x.i,x)}
  <span class="pill">Sketch</span> <span class="pill">${esc(x.status)}</span>
  ${trashBtn("sketch-"+x.i)}${confirmBox("sketch-"+x.i,`Supprimer « ${x.name||"Sketch"} » ?`,`S.sketchs.splice(${x.i},1);save();render()`)}</figcaption></figure>`).join("")}</div>`}
 function renderIdeas(){render()}
 function addIdea(){const t=$("#i-title").value.trim();if(!t)return alert("Écris un titre d'idée.");
  S.ideas.unshift({title:t,theme:$("#i-theme").value,status:$("#i-status").value,link:$("#i-link").value.trim(),
- text:$("#i-text").value.trim(),fav:ideaFav,photo:"",createdAt:Date.now(),signePar:signatureActuelle()});draftIdea=null;ideaFav=false;save();render()}
+ text:$("#i-text").value.trim(),fav:ideaFav,aimePar:ideaFav&&nomActuel()?[nomActuel()]:[],photo:"",createdAt:Date.now(),signePar:signatureActuelle(),ajoutePar:nomActuel(),ajouteLe:Date.now()});draftIdea=null;ideaFav=false;save();render()}
 function addIdeaPhoto(input){readPhoto(input,src=>{pendingPhoto=src;render()},"idees")}
 function saveIdeaPhoto(){if(!pendingPhoto)return alert("Choisissez d'abord une photo.");
  S.ideas.unshift({title:$("#p-name").value.trim()||"Photo d'inspiration",theme:$("#p-theme").value,
  status:$("#p-status").value,link:$("#p-link").value.trim(),text:$("#p-text").value.trim(),
- fav:ideaFav,photo:pendingPhoto,createdAt:Date.now(),signePar:signatureActuelle()});
+ fav:ideaFav,aimePar:ideaFav&&nomActuel()?[nomActuel()]:[],photo:pendingPhoto,createdAt:Date.now(),signePar:signatureActuelle(),ajoutePar:nomActuel(),ajouteLe:Date.now()});
  pendingPhoto=null;ideaFav=false;save();render()}
 function ideaTo(i,kind){const x=S.ideas[i];
  if(kind==="task"){const row=S.tasks.find(t=>!t.text.trim());row?row.text=x.title:S.tasks.push({text:x.title,done:false,category:"Autre",due:"",notes:""});x.inTask=true}
  else{const row=S.budget.find(r=>!r.what.trim());row?row.what=x.title:S.budget.push({what:x.title,total:"",deposit:"",category:"Autre",notes:""});x.inBudget=true}
- save();toast(kind==="task"?"« "+x.title+" » est maintenant dans les Tâches.":"« "+x.title+" » est maintenant dans le Budget, à vous de mettre son prix.")}
+ signer(row);save();toast(kind==="task"?"« "+x.title+" » est maintenant dans les Tâches.":"« "+x.title+" » est maintenant dans le Budget, à vous de mettre son prix.")}
 /* =========================================
    --- DESSIN DU SKETCH (couleurs, épaisseur, gomme) ---
    ========================================= */
@@ -894,7 +1027,7 @@ function toggleEraser(){pen.erase=!pen.erase;initSwatches()}
 function clearSketch(){draftSketch=null;pen.dirty=false;initSketch()}
 function saveSketch(){const c=$("#sketch");
  const finir=img=>{S.sketchs.unshift({title:$("#s-name").value.trim()||"Sketch",name:$("#s-name").value.trim(),
- theme:$("#s-theme").value,status:$("#s-status").value,text:$("#s-text").value.trim(),fav:sketchFav,img,createdAt:Date.now(),signePar:signatureActuelle()});
+ theme:$("#s-theme").value,status:$("#s-status").value,text:$("#s-text").value.trim(),fav:sketchFav,aimePar:sketchFav&&nomActuel()?[nomActuel()]:[],img,createdAt:Date.now(),signePar:signatureActuelle(),ajoutePar:nomActuel(),ajouteLe:Date.now()});
  sketchFav=false;
  draftSketch=null;pen.dirty=false;save();render();alert("Sketch enregistré.")};
  const dataUrl=c.toDataURL("image/png");
@@ -907,21 +1040,23 @@ function addRow(path,obj){let o=S;const p=path.split(".");for(let i=0;i<p.length
 const VIEWS={accueil:vAccueil,robe:vRobe,nourriture:vNourriture,deco:vDeco,budget:vBudget,lieu:vLieu,
  idees:vIdees,invites:vInvites,taches:vTaches,prestataires:vPrestataires,jourj:vJourJ,musique:vMusique};
 function render(){
+ assurerVu();marquerVu(cur);
  const cats=visibleCats();
  const sess=$("#session");if(sess)sess.innerHTML=(MF.actif&&MF.utilisateur)?`<span>Connecté : <b>${esc(MF.utilisateur.nom)}</b></span><button class="linkbtn" onclick="MF.afficherChangerMotDePasse()">Changer mon mot de passe</button><button class="linkbtn" onclick="MF.deconnecter()">Se déconnecter</button>`:"";
- $("#navlinks").innerHTML=cats.map(c=>{const n=(c[0]==="accueil"||c[0]==="robe")?0:catCount(c[0]);
-  return `<button class="${cur===c[0]?"on":""}" onclick="go('${c[0]}')">${icon(c[0])}<span>${c[1]}</span>${c[0]==="robe"?'<span class="nav-side">\uD83D\uDD12</span>':n?`<span class="nav-side">${n}</span>`:""}</button>`}).join("");
+ $("#navlinks").innerHTML=cats.map(c=>
+  `<button class="${cur===c[0]?"on":""}" onclick="go('${c[0]}')">${icon(c[0])}<span>${c[1]}</span>${c[0]==="robe"?`<span class="nav-side">\uD83D\uDD12${badgeHtml("robe")}</span>`:badgeHtml(c[0])?`<span class="nav-side">${badgeHtml(c[0])}</span>`:""}</button>`).join("");
  const bottom=[["accueil","Accueil"],["robe","Robe"],["nourriture","Nourriture"],["deco","Déco"],["budget","Budget"]].filter(([id])=>id!=="robe"||!robeInterdite());
  $("#bottombar").innerHTML=bottom.map(([id,label])=>
-  `<button class="${cur===id?"on":""}" onclick="go('${id}')">${icon(id)}<span>${label}</span></button>`).join("")
-  +`<button class="${sommaire?"on":""}" onclick="sommaire=!sommaire;render()"><span class="gridicon">▦</span><span>Sommaire</span></button>`;
+  `<button class="${cur===id?"on":""}" onclick="go('${id}')">${icon(id)}<span>${label}</span>${badgeHtml(id)}</button>`).join("")
+   +(()=>{const tot=cats.reduce((a,c)=>a+nouveautes(c[0]),0);
+   return `<button class="${sommaire?"on":""}" onclick="sommaire=!sommaire;render()"><span class="gridicon">▦</span><span>Sommaire</span>${tot?`<span class="badge" aria-label="${tot} nouveautés non vues">${tot>99?"99+":tot}</span>`:""}</button>`})();
  $("#sommaire").innerHTML=sommaire?`<div class="sheet"><div class="sheethead"><h3>Sommaire</h3>
   <button class="iconbtn" aria-label="Fermer le menu" onclick="sommaire=false;render()">✕</button></div>
-  ${cats.map(c=>{const n=(c[0]==="accueil"||c[0]==="robe")?0:catCount(c[0]);
-   return `<button class="sheetlink ${cur===c[0]?"on":""}" onclick="go('${c[0]}')">${icon(c[0])}<span>${c[1]}</span>${c[0]==="robe"?'<span class="nav-side">🔒</span>':n?`<span class="nav-side">${n}</span>`:""}</button>`}).join("")}</div>`:"";
+  ${cats.map(c=>
+   `<button class="sheetlink ${cur===c[0]?"on":""}" onclick="go('${c[0]}')">${icon(c[0])}<span>${c[1]}</span>${c[0]==="robe"?`<span class="nav-side">🔒${badgeHtml("robe")}</span>`:badgeHtml(c[0])?`<span class="nav-side">${badgeHtml(c[0])}</span>`:""}</button>`).join("")}</div>`:"";
  $("#main").innerHTML=(toastMsg?`<div class="toast">${esc(toastMsg)}</div>`:"")+`<section class="on">${VIEWS[cur]()}</section>`;
  if(cur==="idees")initSketch();
- if(cur==="lieu")S.lieu.forEach((l,i)=>{window["addLieuPhoto"+i]=input=>readPhoto(input,src=>{l.photos.push(src);save();render()},"lieu")});
+ if(cur==="lieu")S.lieu.forEach((l,i)=>{window["addLieuPhoto"+i]=input=>readPhoto(input,src=>{l.photos.push(src);signer(l,true);save();render()},"lieu")});
 }
 /* =========================================
    --- FIREBASE : démarrage & données distantes ---
@@ -937,13 +1072,20 @@ function appliquerDistant(partage,robe,meta){
    appliquerDistant(r.partage,r.robe,r.meta)}},{once:true});
   return}
  const avant=JSON.stringify(S);
- const robeLocale=S.robe;
+ const robeLocale=S.robe,vuLocal=S.vu,vuRobeLocal=S.robe&&S.robe.vu;
  S=normalize({...S,...(partage||{}),robe:robe||robeLocale});
+ /* « Vu » fusionné au plus récent : une visite locale pas encore
+    synchronisée n'est jamais effacée par des données distantes. */
+ S.vu=S.vu||{};if(vuLocal)for(const n in vuLocal){S.vu[n]=S.vu[n]||{};
+  for(const k in vuLocal[n])S.vu[n][k]=Math.max(S.vu[n][k]||0,vuLocal[n][k]||0)}
+ S.robe.vu=S.robe.vu||{};if(vuRobeLocal)for(const n in vuRobeLocal)
+  S.robe.vu[n]=Math.max(S.robe.vu[n]||0,vuRobeLocal[n]||0);
  if(robeInterdite())S.robe=defaults().robe; /* compte inconnu : rien de la robe */
  if(meta&&meta.par)derniereSignature=meta;
  if(JSON.stringify(S)!==avant){applyingRemote=true;saveLocal();applyingRemote=false;
   if(cur==="robe"&&robeInterdite())cur="accueil";
-  render()}}
+  render()}
+ if(vuEnAttente){vuEnAttente=false;save()}}
 if(MF.actif)MF.demarrer({
  donneesLocales:()=>S,
  onConnecte:()=>{if(cur==="robe"&&robeInterdite())cur="accueil";render()},

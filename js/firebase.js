@@ -5,7 +5,7 @@
 
    CONFIGURATION BRANCHÉE le 2026-12-21 : projet Firebase
    dédié « MariageA-M » (mariagea-m, même compte Google que
-   Mon Espace Pro, projet séparé), 5 comptes créés et vérifiés,
+   Mon Espace Pro, projet séparé), 5 comptes créés et vérifiés + Kiki (6e, à créer en console),
    règles Firestore publiées, domaine eykauu.github.io autorisé,
    Firestore eur3 en mode production, forfait Spark.
    Storage n'est pas activé : les photos restent en repli
@@ -21,21 +21,22 @@
      mounia@mariage.local        -> nom d'utilisateur « Mounia »
      alexis@mariage.local        -> nom d'utilisateur « Alexis »
      organisatrice@mariage.local -> nom d'utilisateur « Organisatrice »
+     kiki@mariage.local          -> nom d'utilisateur « Kiki »
    Les adresses internes ne sont JAMAIS affichées : on tape
    juste son nom d'utilisateur et son mot de passe.
    Aucun mot de passe n'est écrit dans ce code.
 
    Données Firestore (collection « mariage ») :
      document « partage » : tout le site SAUF l'espace robe,
-       lisible/modifiable par les 5 comptes seulement.
+       lisible/modifiable par les 6 comptes seulement.
      document « robe » : l'espace robe seul, lisible/modifiable
-       par les 5 comptes connectés ; la protection est le code
+       par les 6 comptes connectés ; la protection est le code
        secret Robe côté interface (décision Maxime 2026-12-21 :
        « tout le monde peut voir du moment qu'on a le mot de
        passe »). Alexis sans le code ne voit rien dans le site.
    Chaque enregistrement est signé : « Signé par Maxime », « Signé par Pauline »,
    « Signé par Mounia », « Signé par Alexis »,
-   « Signé par l'organisatrice ».
+   « Signé par l'organisatrice », « Signé par Kiki ».
    Photos : repli base64 dans les données pour l'instant,
    Storage n'étant pas activé (forfait Spark, décision
    éventuelle de Maxime, voir le guide). Le téléversement
@@ -72,7 +73,8 @@ const COMPTES = {
   "pauline@mariage.local":       { nom: "Pauline",       role: "pauline" },
   "mounia@mariage.local":        { nom: "Mounia",        role: "mounia" },
   "alexis@mariage.local":        { nom: "Alexis",        role: "alexis" },
-  "organisatrice@mariage.local": { nom: "l'organisatrice", role: "organisatrice" }
+  "organisatrice@mariage.local": { nom: "l'organisatrice", role: "organisatrice" },
+  "kiki@mariage.local":          { nom: "Kiki",          role: "kiki" }
 };
 /* Nom tapé -> adresse interne (jamais affichée). Tolère accents,
    majuscules et quelques surnoms évidents. */
@@ -87,7 +89,8 @@ function emailPourNom(nomTape) {
     "organisatrice": "organisatrice@mariage.local",
     "organisateur": "organisatrice@mariage.local",
     "wedding planner": "organisatrice@mariage.local",
-    "planner": "organisatrice@mariage.local"
+    "planner": "organisatrice@mariage.local",
+    "kiki": "kiki@mariage.local"
   };
   return alias[n] || null;
 }
@@ -100,12 +103,12 @@ function comptePourEmail(email) {
    reverrouillage en quittant l'onglet et à l'actualisation).
    Pas de restriction par compte : Alexis sans le code ne voit
    rien. Limite honnête : les règles Firestore autorisent les
-   5 comptes à lire le document robe, donc un compte connecté
+   6 comptes à lire le document robe, donc un compte connecté
    techniquement débrouillard pourrait le lire hors interface.
    Option plus stricte possible plus tard (Mounia seule dans
    les règles), non imposée. */
 function rolePeutVoirRobe(role) {
-  return ["maxime","pauline","mounia","alexis","organisatrice"].includes(role);
+  return ["maxime","pauline","mounia","alexis","organisatrice","kiki"].includes(role);
 }
 /* Validation pure du changement de mot de passe (testable).
    Rend un message d'erreur en français, ou null si tout va bien.
@@ -255,7 +258,7 @@ const MariageFirebase = {
   messageErreur(err) {
     const code = (err && err.code) || (err && err.message) || "";
     if (code === "nom-inconnu")
-      return "Nom d'utilisateur inconnu. Essayez Maxime, Pauline, Mounia, Alexis ou Organisatrice.";
+      return "Nom d'utilisateur inconnu. Essayez Maxime, Pauline, Mounia, Alexis, Organisatrice ou Kiki.";
     if (/wrong-password|invalid-credential|invalid-login-credentials/.test(code))
       return "Mot de passe incorrect.";
     if (/user-not-found/.test(code))
@@ -298,7 +301,7 @@ const MariageFirebase = {
       if (!snap.exists) {
         const local = cb ? cb.donneesLocales() : null;
         if (local) { const p = Object.assign({}, local); delete p.robe; semer("partage", p); }
-        partageRecu = true; livrer(); return;
+        partageRecu = true; this._pret = true; livrer(); return;
       }
       const d = snap.data() || {};
       dernierPartage = d.donnees || null;
@@ -372,7 +375,7 @@ const MariageFirebase = {
         '<form id="login-form">' +
         '<label>Nom d\'utilisateur' +
         '<input id="login-nom" autocomplete="username" autocapitalize="words" ' +
-        'placeholder="Maxime, Pauline, Mounia, Alexis…"></label>' +
+        'placeholder="Maxime, Pauline, Mounia, Alexis, Kiki…"></label>' +
         '<label>Mot de passe' +
         '<input id="login-mdp" type="password" autocomplete="current-password" ' +
         'placeholder="Votre mot de passe"></label>' +
