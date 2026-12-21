@@ -126,7 +126,7 @@ document.addEventListener("input",e=>{const el=e.target.closest("[data-path]");i
   if(c){const t=S.tables[+el.dataset.seats];
    const seated=people(S.guests.filter(g=>g.name.trim()&&g.reply!=="Non"&&g.table===t.id));
    c.innerHTML=`<b>${seated} / ${num(t.seats)||0} places</b>`+
-    (seated>num(t.seats)?' <span style="color:var(--red);font-weight:800">'+(seated-num(t.seats))+' de trop !</span>':"")}}
+    (seated>num(t.seats)?' <span style="color:var(--red);font-weight:600">'+(seated-num(t.seats))+' de trop !</span>':"")}}
  else if(el.dataset.refresh)render(); else refreshStats();});
 document.addEventListener("change",e=>{const el=e.target.closest("[data-path]");if(el&&el.tagName==="SELECT"){setPath(el.dataset.path,el.value);if(el.dataset.refresh)render();else refreshStats()}});
 const inp=(path,val,ph,type="text")=>`<input type="${type}" data-path="${path}" value="${esc(val)}" placeholder="${esc(ph||"")}" ${type==="number"?'inputmode="decimal"':""}>`;
@@ -166,7 +166,12 @@ function catCount(id){const f=a=>a.filter(x=>x).length;switch(id){
 function head(title,intro){return `<div class="sechead">${SHIBA}<h2>${title}</h2>${intro?`<p class="muted">${intro}</p>`:""}</div>`}
 /* --- Petite tête de Shiba (demande de Mounia) à la place des numéros --- */
 const SHIBA=`<span class="shiba-wrap" title="Mochi"><svg class="shiba" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M15 27 11 7l19 9z" fill="#e07a35" stroke="#8a4b24" stroke-width="2.4" stroke-linejoin="round"/><path d="M49 27 53 7 34 16z" fill="#e07a35" stroke="#8a4b24" stroke-width="2.4" stroke-linejoin="round"/><path d="M16.5 21 14.5 12l9 4.5z" fill="#f6c39a"/><path d="M47.5 21 49.5 12l-9 4.5z" fill="#f6c39a"/><ellipse cx="32" cy="37" rx="20" ry="18.5" fill="#f59a4e" stroke="#8a4b24" stroke-width="2.4"/><ellipse cx="32" cy="45" rx="12.5" ry="9.5" fill="#fff3e0"/><ellipse cx="19" cy="42" rx="4.6" ry="3.2" fill="#f4a261" opacity=".55"/><ellipse cx="45" cy="42" rx="4.6" ry="3.2" fill="#f4a261" opacity=".55"/><circle cx="24" cy="34" r="2.7" fill="#4a3428"/><circle cx="40" cy="34" r="2.7" fill="#4a3428"/><circle cx="25" cy="33" r=".9" fill="#fff"/><circle cx="41" cy="33" r=".9" fill="#fff"/><ellipse cx="32" cy="42.5" rx="3.6" ry="2.6" fill="#4a3428"/><path d="M32 45.2q0 3.2-4.2 3.2M32 45.2q0 3.2 4.2 3.2" fill="none" stroke="#4a3428" stroke-width="2" stroke-linecap="round"/></svg></span>`;
-let cur="accueil", robeOpen=false, guestTab="liste", ideaFilter={q:"",theme:"",status:"",fav:false,chip:"Tout",sort:"fav"};
+/* Onglet courant dans le hash d'URL (#/nourriture, #/deco…) : actualiser
+   la page reste sur le même onglet, comme Mon Espace Pro. Robe reste
+   verrouillée après actualisation (robeOpen repart toujours à false). */
+const viewFromHash=()=>{const id=decodeURIComponent(location.hash.replace(/^#\/?/,""));
+ return CATS.some(c=>c[0]===id)?id:"accueil"};
+let cur=viewFromHash(), robeOpen=false, guestTab="liste", ideaFilter={q:"",theme:"",status:"",fav:false,chip:"Tout",sort:"fav"};
 let filters={}, fiche=null, confirmDel=null, sommaire=false, toastMsg="", dateForm=false, envForm=false, pendingImport=null, robeMsg="";
 
 /* =========================================
@@ -277,7 +282,11 @@ function captureDrafts(){ /* formulaire d'idée + sketch en cours, conservés en
  const c=$("#sketch");
  if(c&&pen.dirty)draftSketch={img:c.toDataURL("image/png"),name:$("#s-name").value,
   theme:$("#s-theme").value,status:$("#s-status").value,text:$("#s-text").value}}
-function go(id){captureDrafts();if(id!=="robe")robeOpen=false;cur=id;sommaire=false;fiche=null;confirmDel=null;render();window.scrollTo({top:0})}
+function go(id,fromHash){if(!CATS.some(c=>c[0]===id))id="accueil";
+ captureDrafts();if(id!=="robe")robeOpen=false;cur=id;sommaire=false;fiche=null;confirmDel=null;
+ if(!fromHash&&location.hash!=="#/"+id){try{history.pushState(null,"","#/"+id)}catch(e){location.hash="/"+id}}
+ render();window.scrollTo({top:0})}
+window.addEventListener("hashchange",()=>{const id=viewFromHash();if(id!==cur)go(id,true)});
 function refreshStats(){const el=$("#homestats");if(el)el.innerHTML=homeStats();
  const b=$("#budgettotals");if(b)b.innerHTML=budgetTotals();
  const g=$("#guestcount");if(g)g.textContent=guestCount();
@@ -337,16 +346,16 @@ function vAccueil(){return `<div class="eyebrow"><span>ORGANISATION DU MARIAGE</
  <div class="grid">${CATS.slice(1).map((c,i)=>{const n=catCount(c[0]);
   return `<button class="cat" style="border-top:4px solid ${ACCENTS[i%4]}" onclick="go('${c[0]}')"><span class="cat-top">${SHIBA}<span class="cat-arrow">\u2192</span></span><b>${c[1]}${c[0]==="robe"?" \uD83D\uDD12":""}</b><span>${c[0]==="robe"?"Espace privé de Mounia":n?n+" élément"+(n>1?"s":""):"À commencer"}</span></button>`}).join("")}</div>
  <h3 class="rubriques">Par où commencer</h3>
- <div class="tiles">
- <button class="tile" onclick="go('lieu')"><b>Visiter des lieux</b><span>Notez les lieux visités, leurs points positifs, leurs points négatifs, le mobilier, le traiteur, les boissons et leurs prix.</span></button>
- <button class="tile" onclick="go('taches')"><b>Les tâches</b><span>Écrivez ce qu'il reste à faire, et cochez chaque tâche quand elle est réalisée.</span></button>
- <button class="tile" onclick="go('deco')"><b>Vos couleurs</b><span>Orange vif, beau violet, vert, rouge : composez la palette dans Décoration.</span></button></div>
- <div class="card" style="margin-top:26px;text-align:center">
- <h3 style="margin-top:0">Sauvegarde des données</h3>
- <p class="muted" style="font-size:.9em">Exportez tout dans un fichier JSON à garder de côté, ou réimportez une sauvegarde. L'espace robe, secret, n'est pas dans le fichier et n'est jamais remplacé.</p>
- <div class="toolbar" style="justify-content:center">
- <button class="btn ghost small" onclick="exportData()">Exporter</button>
- <label class="btn ghost small" style="cursor:pointer">Importer<input type="file" accept="application/json,.json" hidden onchange="importData(this)"></label></div>
+ <div class="tiles home-tiles">
+ <button class="tile home-tile" onclick="go('lieu')"><b>Visiter des lieux</b><span>Notez les lieux visités, leurs points positifs, leurs points négatifs, le mobilier, le traiteur, les boissons et leurs prix.</span></button>
+ <button class="tile home-tile" onclick="go('taches')"><b>Les tâches</b><span>Écrivez ce qu'il reste à faire, et cochez chaque tâche quand elle est réalisée.</span></button>
+ <button class="tile home-tile" onclick="go('deco')"><b>Vos couleurs</b><span>Orange vif, beau violet, vert, rouge : composez la palette dans Décoration.</span></button></div>
+ <div class="home-backup">
+ <h3 class="rubriques">Sauvegarde des données</h3>
+ <p class="muted">Exportez tout dans un fichier JSON à garder de côté, ou réimportez une sauvegarde. L'espace robe, secret, n'est pas dans le fichier et n'est jamais remplacé.</p>
+ <div class="toolbar home-backup-btns">
+ <button class="btn ghost home-btn" onclick="exportData()">Exporter</button>
+ <label class="btn ghost home-btn" style="cursor:pointer">Importer<input type="file" accept="application/json,.json" hidden onchange="importData(this)"></label></div>
  ${pendingImport?`<div class="confirmbox"><span>Sauvegarde : ${pendingImport.n} élément(s) à restaurer. Importer remplacera les données actuelles (hors espace robe). Pensez à exporter d'abord si vous voulez garder l'état actuel.</span>
  <button class="btn danger small" onclick="confirmImport()">Importer et remplacer</button>
  <button class="btn ghost small" onclick="pendingImport=null;render()">Annuler</button></div>`:""}</div>`}
@@ -526,7 +535,7 @@ function vBudget(){const filled=S.budget.filter(r=>r.what.trim());
  ${r.what.trim()?subline([r.category&&r.category!=="Autre"?r.category:"",r.notes].filter(Boolean).join(" · ")):""}</td>
  <td>${inp(`budget.${r.i}.total`,r.total,"0 €")}</td>
  <td>${inp(`budget.${r.i}.deposit`,r.deposit,"0 €")}</td>
- <td data-reste="${r.i}" style="font-weight:800;white-space:nowrap">${r.total||r.deposit?(num(r.deposit)>num(r.total)?"Acompte supérieur au prix total : reste à payer 0 €.":eur(reste(r))):"—"}</td>
+ <td data-reste="${r.i}" style="font-weight:600;white-space:nowrap">${r.total||r.deposit?(num(r.deposit)>num(r.total)?"Acompte supérieur au prix total : reste à payer 0 €.":eur(reste(r))):"—"}</td>
  <td class="actions">${r.what.trim()?pencil("budget",r.i)+trashBtn("budget-"+r.i):""}</td></tr>
  ${r.what.trim()?`<tr><td colspan="5">${confirmBox("budget-"+r.i,`Supprimer « ${r.what} » du budget ?`,`S.budget.splice(${r.i},1);save();render()`)}</td></tr>`:""}`).join("")}
  ${filled.length?`<tr class="totaux"><td><b>Totaux</b></td><td><b>${eur(tot)}</b></td><td><b>${eur(dep)}</b></td><td><b>${eur(Math.max(0,tot-dep))}</b></td><td></td></tr>`:""}
@@ -598,7 +607,7 @@ function vPlan(){const named=S.guests.map((g,i)=>({...g,i})).filter(g=>g.name.tr
   return `<div class="gcard" style="border-top:4px solid ${ACCENTS[ti%4]}">
   <div class="form"><label>Nom de la table${inp(`tables.${ti}.name`,t.name,"Table…")}</label>
   <label>Places :<input type="number" inputmode="numeric" min="1" max="30" data-path="tables.${ti}.seats" data-seats="${ti}" value="${esc(t.seats)}"></label></div>
-  <p id="seats-${ti}"><b>${n} / ${cap} places</b>${n>cap?' <span style="color:var(--red);font-weight:800">'+(n-cap)+' de trop !</span>':n===cap&&n?" Table pleine":""}</p>
+  <p id="seats-${ti}"><b>${n} / ${cap} places</b>${n>cap?' <span style="color:var(--red);font-weight:600">'+(n-cap)+' de trop !</span>':n===cap&&n?" Table pleine":""}</p>
   <div class="progress"><i style="width:${cap?Math.min(100,n/cap*100):0}%"></i></div>
   ${seated.length?seated.map(g=>`<p>• ${esc(g.name)}${plusOf(g)?" +"+plusOf(g):""}${g.regime.trim()?" · "+esc(g.regime):""}
    <select onchange="seat(${g.i},this.value)"><option value="${t.id}">${esc(t.name)}</option>
