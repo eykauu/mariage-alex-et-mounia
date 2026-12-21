@@ -23,7 +23,9 @@ a{color:var(--terra);font-weight:700}
 nav{position:sticky;top:0;height:100vh;width:230px;flex:0 0 230px;padding:22px 14px;background:rgba(255,250,242,.9);border-right:1.5px solid var(--line);overflow-y:auto}
 nav .brand{font-family:Caveat,"Segoe Script",cursive;font-size:1.9rem;line-height:1.05;text-align:center;margin:4px 0 2px}
 nav .sub{text-align:center;color:var(--muted);font-weight:700;margin-bottom:18px}
-nav button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:12px;padding:11px 14px;font-weight:700;cursor:pointer;margin:2px 0}
+nav button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:none;border:0;border-radius:12px;padding:8px 12px;font-weight:700;cursor:pointer;margin:2px 0}
+.shiba{width:26px;height:26px;flex:0 0 26px;display:inline-block}
+.cat .shiba{width:34px;height:34px;flex-basis:34px}
 nav button.on{background:var(--orange);color:#fff}
 main{flex:1;min-width:0;padding:26px clamp(14px,4vw,44px) 70px;max-width:1150px;margin:0 auto;width:100%}
 section{display:none}section.on{display:block;animation:fade .25s}
@@ -39,7 +41,7 @@ h3{margin:1.2em 0 .5em}
 .countdown b{display:block;font-size:1.7rem;color:var(--terra)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
 .cat{background:var(--paper);border:1.5px solid var(--line);border-radius:var(--radius);padding:20px;text-align:left;cursor:pointer;box-shadow:var(--shadow)}
-.cat b{font-size:1.15rem}.cat span{display:block;color:var(--muted);margin-top:4px;font-weight:600}
+.cat b{font-size:1.15rem;display:flex;align-items:center;gap:10px}.cat span{display:block;color:var(--muted);margin-top:4px;font-weight:600}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .stat{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:14px;text-align:center}
 .stat b{display:block;font-size:1.5rem;color:var(--terra)}
@@ -160,6 +162,8 @@ const CATS=[
  ["prestataires","Prestataires","Devis, validation, paiement"],
  ["jourj","Jour J","Le planning heure par heure"],
  ["musique","Musique","Les chansons choisies, et les interdites"]];
+/* Petite tête de Shiba (demande de Mounia) à la place des numéros de catégories */
+const SHIBA=`<svg class="shiba" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M15 27 11 7l19 9z" fill="#e07a35" stroke="#8a4b24" stroke-width="2.4" stroke-linejoin="round"/><path d="M49 27 53 7 34 16z" fill="#e07a35" stroke="#8a4b24" stroke-width="2.4" stroke-linejoin="round"/><path d="M16.5 21 14.5 12l9 4.5z" fill="#f6c39a"/><path d="M47.5 21 49.5 12l-9 4.5z" fill="#f6c39a"/><ellipse cx="32" cy="37" rx="20" ry="18.5" fill="#f59a4e" stroke="#8a4b24" stroke-width="2.4"/><ellipse cx="32" cy="45" rx="12.5" ry="9.5" fill="#fff3e0"/><ellipse cx="19" cy="42" rx="4.6" ry="3.2" fill="#f4a261" opacity=".55"/><ellipse cx="45" cy="42" rx="4.6" ry="3.2" fill="#f4a261" opacity=".55"/><circle cx="24" cy="34" r="2.7" fill="#4a3428"/><circle cx="40" cy="34" r="2.7" fill="#4a3428"/><circle cx="25" cy="33" r=".9" fill="#fff"/><circle cx="41" cy="33" r=".9" fill="#fff"/><ellipse cx="32" cy="42.5" rx="3.6" ry="2.6" fill="#4a3428"/><path d="M32 45.2q0 3.2-4.2 3.2M32 45.2q0 3.2 4.2 3.2" fill="none" stroke="#4a3428" stroke-width="2" stroke-linecap="round"/></svg>`;
 let cur="accueil", robeOpen=false, guestTab="liste", ideaFilter={q:"",theme:"",status:"",fav:false};
 function go(id){cur=id;render();window.scrollTo({top:0})}
 function refreshStats(){const el=$("#homestats");if(el)el.innerHTML=homeStats();
@@ -183,7 +187,7 @@ function vAccueil(){return `<h1 class="hand">Mariage Mounia et Alexis 2028</h1>
  <div class="countdown" id="cd">${countdown()}</div>
  <div class="stats" id="homestats">${homeStats()}</div>
  <h3>Toutes les catégories</h3>
- <div class="grid">${CATS.slice(1).map(c=>`<button class="cat" onclick="go('${c[0]}')"><b>${c[1]}</b><span>${c[2]}</span></button>`).join("")}</div>`}
+ <div class="grid">${CATS.slice(1).map(c=>`<button class="cat" onclick="go('${c[0]}')"><b>${SHIBA}${c[1]}</b><span>${c[2]}</span></button>`).join("")}</div>`}
 /* Robe privée */
 const hash=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return String(h)};
 function vRobe(){if(!robeOpen)return `<h2>Robe</h2><div class="card lock">
@@ -440,7 +444,7 @@ function addRow(path,obj){let o=S;const p=path.split(".");for(let i=0;i<p.length
 const VIEWS={accueil:vAccueil,robe:vRobe,nourriture:vNourriture,deco:vDeco,budget:vBudget,lieu:vLieu,
  idees:vIdees,invites:vInvites,taches:vTaches,prestataires:vPrestataires,jourj:vJourJ,musique:vMusique};
 function render(){
- $("#navlinks").innerHTML=CATS.map(c=>`<button class="${cur===c[0]?"on":""}" onclick="go('${c[0]}')">${c[1]}</button>`).join("");
+ $("#navlinks").innerHTML=CATS.map(c=>`<button class="${cur===c[0]?"on":""}" onclick="go('${c[0]}')">${SHIBA}<span>${c[1]}</span></button>`).join("");
  $("#main").innerHTML=`<section class="on">${VIEWS[cur]()}</section>`;
  if(cur==="idees")initSketch();
  if(cur==="lieu")S.lieu.forEach((l,i)=>{window["addLieuPhoto"+i]=input=>readPhoto(input,src=>{l.photos.push(src);save();render()})});
