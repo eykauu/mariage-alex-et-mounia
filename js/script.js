@@ -131,7 +131,8 @@ const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));quotaWarned
    ne pas envoyer à chaque caractère tapé. */
 const MF=window.MariageFirebase||{actif:false,utilisateur:null,peutVoirRobe:()=>false};
 let syncTimer=null, applyingRemote=false, derniereSignature=null, remotePending=null, vuEnAttente=false;
-const save=()=>{saveLocal();
+const save=()=>{if(lectureSeule())return;   /* guest : aucun enregistrement, ni local ni Firebase */
+ saveLocal();
  if(!MF.actif||!MF.utilisateur||applyingRemote)return;
  clearTimeout(syncTimer);
  syncTimer=setTimeout(()=>{const partage={...S};delete partage.robe;
@@ -147,6 +148,17 @@ const saveVu=()=>{saveLocal();
  if(MF._pret)save();else vuEnAttente=true};
 const visibleCats=()=>CATS.filter(c=>c[0]!=="robe"||!MF.actif||!MF.utilisateur||MF.peutVoirRobe());
 const robeInterdite=()=>MF.actif&&MF.utilisateur&&!MF.peutVoirRobe();
+/* --- SESSION INVITÉ : LECTURE SEULE (Mounia, 2026-12-22) ---
+   Le compte « guest » consulte tout le site SAUF la Robe
+   (absente de visibleCats : MF.peutVoirRobe() est faux pour
+   lui, donc ni menu, ni carte, ni écran de code). Tout le
+   reste est verrouillé : save() et setPath() ne font rien,
+   aucun champ ni bouton d'action n'est actif (voir le
+   verrouillage en fin de render()), pas d'import/export,
+   pas de cœur, aucune signature créée, et comme nomActuel()
+   rend "" pour guest, aucun « vu » n'est marqué pour les
+   autres comptes. Les 6 comptes normaux sont inchangés. */
+const lectureSeule=()=>!!(MF.actif&&MF.utilisateur&&MF.utilisateur.role==="guest");
 const signatureActuelle=()=>MF.actif&&MF.utilisateur?"Signé par "+MF.utilisateur.nom:"";
 /* --- Signatures personnelles (Maxime 2026-12-21) ---
    Petit texte italique sous chaque élément alimenté : « Ajouté par X »
@@ -154,7 +166,8 @@ const signatureActuelle=()=>MF.actif&&MF.utilisateur?"Signé par "+MF.utilisateu
    les cœurs (un cœur par personne connectée). Rien n'est inventé pour
    les données existantes sans auteur : la signature naît à la première
    modification par une personne connectée. */
-const nomActuel=()=>MF.actif&&MF.utilisateur?MF.utilisateur.nom:"";
+/* Pour guest : "" — il ne signe rien et ne marque aucun « vu ». */
+const nomActuel=()=>MF.actif&&MF.utilisateur&&MF.utilisateur.role!=="guest"?MF.utilisateur.nom:"";
 function signer(obj,forceModif){if(!obj||typeof obj!=="object")return;const nom=nomActuel();if(!nom)return;
  const now=Date.now();
  if(!obj.ajoutePar){obj.ajoutePar=nom;obj.ajouteLe=now}
@@ -169,7 +182,7 @@ const aimeTexte=o=>{const a=(o&&o.aimePar)||[];if(!a.length)return"";
  return "Aimé par "+(a.length===1?a[0]:a.slice(0,-1).join(", ")+" et "+a[a.length-1])};
 const aimeHtml=o=>{const t=aimeTexte(o);return t?`<div class="sigline">${esc(t)}</div>`:""};
 const coeurHtml=(liste,i,x)=>`<button class="heart ${x.fav?"on":""}" aria-label="Aimer" title="Aimer" onclick="toggleCoeur(${liste},${i})">♥</button>`;
-function toggleCoeur(liste,i){const x=liste[i];if(!x)return;const nom=nomActuel();
+function toggleCoeur(liste,i){if(lectureSeule())return;const x=liste[i];if(!x)return;const nom=nomActuel();
  if(!nom){x.fav=!x.fav;save();render();return}
  x.aimePar=Array.isArray(x.aimePar)?x.aimePar:[];
  x.aimeLe=(x.aimeLe&&typeof x.aimeLe==="object")?x.aimeLe:{};
@@ -192,7 +205,7 @@ const $=s=>document.querySelector(s);
 /* =========================================
    --- SAISIE & PHOTOS (champs liés aux données, compression 900 px) ---
    ========================================= */
-function setPath(path,val){const p=path.split(".");let o=S;for(let i=0;i<p.length-1;i++)o=o[p[i]];o[p[p.length-1]]=val;
+function setPath(path,val){if(lectureSeule())return;const p=path.split(".");let o=S;for(let i=0;i<p.length-1;i++)o=o[p[i]];o[p[p.length-1]]=val;
  /* Signature de la ligne/section modifiée (seulement si elle est remplie). */
  const scalaires={"food.price":"foodPrice","food.tasting":"foodTasting","deco.notes":"decoNotes"};
  if(scalaires[path]){if(String(val).trim())signerScalaire(scalaires[path])}
@@ -217,7 +230,7 @@ const inp=(path,val,ph,type="text")=>`<input type="${type}" data-path="${path}" 
 const chk=(path,val)=>`<input type="checkbox" data-path="${path}" ${val?"checked":""}>`;
 const sel=(path,val,opts,refresh)=>`<select data-path="${path}" ${refresh?'data-refresh="1"':""}><option value=""></option>${opts.map(o=>`<option ${o===val?"selected":""}>${esc(o)}</option>`).join("")}</select>`;
 function photoInput(handler){return `<label class="btn ghost small" style="cursor:pointer">Ajouter une photo<input type="file" accept="image/*" hidden onchange="${handler}(this)"></label>`}
-function readPhoto(input,cb,dossier){const f=input.files[0];if(!f)return;const img=new Image();
+function readPhoto(input,cb,dossier){if(lectureSeule())return;const f=input.files[0];if(!f)return;const img=new Image();
  img.onload=()=>{const c=document.createElement("canvas");const r=Math.min(1,900/img.width);
   c.width=img.width*r;c.height=img.height*r;c.getContext("2d").drawImage(img,0,0,c.width,c.height);
   const dataUrl=c.toDataURL("image/jpeg",.82);
@@ -415,9 +428,9 @@ function ficheTarget(view,i){switch(view){
  case "invites":return S.guests[i];case "taches":return S.tasks[i];case "prestataires":return S.vendors[i];
  case "musique":return S.music[i];case "lieu":return S.lieu[i];
  case "nourriture":return S.food.sections[fiche.part][i];default:return null}}
-function openFiche(view,i,part){fiche={view,i,part:part||""};render();
+function openFiche(view,i,part){if(lectureSeule())return;fiche={view,i,part:part||""};render();
  const el=$("#fichebox");if(el)el.scrollIntoView({behavior:"smooth",block:"center"})}
-function newFiche(view){ /* « Ajouter avec les détails » / « Ajouter » de l'artefact */
+function newFiche(view){if(lectureSeule())return; /* « Ajouter avec les détails » / « Ajouter » de l'artefact */
  const blanks={robe:()=>S.robe.items.push({title:"",type:"Robe",status:"À essayer",price:"",date:"",notes:"",photo:""})-1,
   deco:()=>S.deco.items.push({title:"",type:"Fleurs",status:"Idée",price:"",notes:"",photo:""})-1,
   budget:()=>{let i=S.budget.findIndex(r=>!r.what.trim());if(i<0)i=S.budget.push({what:"",total:"",deposit:"",category:"Lieu",notes:""})-1;S.budget[i].category="Lieu";return i},
@@ -440,7 +453,7 @@ function ficheHtml(){if(!fiche)return "";const t=ficheTarget(fiche.view,fiche.i)
  return `<div class="card fiche" id="fichebox"><div class="form">${fields}</div>${warn}
  <div class="toolbar"><button class="btn" onclick="saveFiche()">✓ Enregistrer</button>
  <button class="btn ghost" onclick="fiche=null;render()">× Annuler</button></div></div>`}
-function saveFiche(){const t=ficheTarget(fiche.view,fiche.i);if(!t){fiche=null;render();return}
+function saveFiche(){if(lectureSeule())return;const t=ficheTarget(fiche.view,fiche.i);if(!t){fiche=null;render();return}
  const first=FICHE_FIELDS[fiche.view][0];
  const titleVal=($("#f-"+first[0])||{}).value||"";
  if(!titleVal.trim())return alert("Indiquez "+first[1].replace(" *","").toLowerCase()+".");
@@ -496,14 +509,14 @@ function countdownText(){const days=Math.ceil((targetDate()-Date.now())/864e5);
  return "\u2248 "+days+" jours"}
 function dateLabel(){if(!S.dateExact)return "Juin 2028";
  return targetDate().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
-function setExactDate(){dateForm=!dateForm;render()}
-function saveDateForm(){const month=$("#d-month").value,exact=$("#d-exact").value;
+function setExactDate(){if(lectureSeule())return;dateForm=!dateForm;render()}
+function saveDateForm(){if(lectureSeule())return;const month=$("#d-month").value,exact=$("#d-exact").value;
  if(month)S.dateMonth=month;
  if(exact){const d=new Date(exact+"T12:00:00");S.dateMonth=exact.slice(0,7);S.dateExact=String(d.getDate())}
  else S.dateExact="";
  dateForm=false;signerScalaire("date",true);save();render()}
 function countdown(){return countdownText()}
-function addHeroPhoto(input){readPhoto(input,src=>{S.hero=src;signerScalaire("hero",true);save();render()},"accueil")}
+function addHeroPhoto(input){if(lectureSeule())return;readPhoto(input,src=>{S.hero=src;signerScalaire("hero",true);save();render()},"accueil")}
 /* =========================================
    --- ACCUEIL (photo, compte à rebours, catégories) ---
    ========================================= */
@@ -537,9 +550,9 @@ function vAccueil(){return `<div class="eyebrow"><span>ORGANISATION DU MARIAGE</
  <div class="home-backup">
  <h3 class="rubriques">Sauvegarde des données</h3>
  <p class="muted">Exportez tout dans un fichier JSON à garder de côté, ou réimportez une sauvegarde. L'espace robe, secret, n'est pas dans le fichier et n'est jamais remplacé.</p>${MF.actif&&MF.utilisateur?`<p class="muted signature">Connecté : ${esc(MF.utilisateur.nom==="l'organisatrice"?"l'organisatrice":MF.utilisateur.nom)}${derniereSignature&&derniereSignature.par?` · Dernière modification signée par ${esc(derniereSignature.par)}${derniereSignature.le?" le "+esc(new Date(derniereSignature.le).toLocaleDateString("fr-FR",{day:"numeric",month:"long"}))+" à "+esc(new Date(derniereSignature.le).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})):""}`:""}</p>`:""}
- <div class="toolbar home-backup-btns">
+ ${lectureSeule()?"":`<div class="toolbar home-backup-btns">
  <button class="btn ghost home-btn" onclick="exportData()">Exporter</button>
- <label class="btn ghost home-btn" style="cursor:pointer">Importer<input type="file" accept="application/json,.json" hidden onchange="importData(this)"></label></div>
+ <label class="btn ghost home-btn" style="cursor:pointer">Importer<input type="file" accept="application/json,.json" hidden onchange="importData(this)"></label></div>`}
  ${pendingImport?`<div class="confirmbox"><span>Sauvegarde : ${pendingImport.n} élément(s) à restaurer. Importer remplacera les données actuelles (hors espace robe). Pensez à exporter d'abord si vous voulez garder l'état actuel.</span>
  <button class="btn danger small" onclick="confirmImport()">Importer et remplacer</button>
  <button class="btn ghost small" onclick="pendingImport=null;render()">Annuler</button></div>`:""}</div>`}
@@ -547,12 +560,12 @@ function vAccueil(){return `<div class="eyebrow"><span>ORGANISATION DU MARIAGE</
 /* =========================================
    --- SAUVEGARDE DE SECOURS (export / import JSON) ---
    ========================================= */
-function exportData(){const data={...S,robe:{code:"",notes:"",photos:[],items:[],essayages:[],sigNotes:{},vu:{}}};
+function exportData(){if(lectureSeule())return;const data={...S,robe:{code:"",notes:"",photos:[],items:[],essayages:[],sigNotes:{},vu:{}}};
  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
  a.download="mariage-mounia-alexis-sauvegarde.json";a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
-function importData(input){const f=input.files[0];if(!f)return;
+function importData(input){if(lectureSeule())return;const f=input.files[0];if(!f)return;
  if(f.size>20*1024*1024)return alert("Ce fichier est trop gros pour une sauvegarde de cette application.");
  const r=new FileReader();
  r.onload=()=>{try{const raw=JSON.parse(r.result);
@@ -564,7 +577,7 @@ function importData(input){const f=input.files[0];if(!f)return;
    pendingImport={data,n,name:f.name};render()}
   catch(e){alert("Ce fichier n'est pas une sauvegarde lisible (JSON attendu).")}};
  r.readAsText(f)}
-function confirmImport(){if(!pendingImport)return;const data=pendingImport.data,n=pendingImport.n;
+function confirmImport(){if(lectureSeule())return;if(!pendingImport)return;const data=pendingImport.data,n=pendingImport.n;
  data.robe=S.robe;S=data;robeOpen=false;
  /* Import : pas de badge géant sur l'historique restauré pour la
     personne qui importe (les « vu » des autres sont conservés). */
@@ -614,7 +627,7 @@ function vRobe(){if(robeInterdite())return `<div class="card lock"><p style="fon
  <div class="photos">${S.robe.photos.map((ph,i)=>`<figure><img src="${ph.src}"><figcaption>${esc(ph.name)} <button class="btn ghost small" onclick="confirmDel='robephoto-${i}';render()">✕</button>${sigHtml(ph)}</figcaption>
  ${confirmBox("robephoto-"+i,`Supprimer « ${ph.name} » ?`,`S.robe.photos.splice(${i},1);save();render()`)}</figure>`).join("")}</div>
  <div class="toolbar">${photoInput("addRobePhoto")}</div></div>`}
-function openRobe(){const v=$("#robecode").value.trim();
+function openRobe(){if(lectureSeule())return;const v=$("#robecode").value.trim();
  if(Date.now()<robeLockUntil){robeMsg="Ce n'est pas le bon code. Après 5 essais ratés, l'espace se verrouille 10 minutes.";render();return}
  if(!/^\d{4}$/.test(v)){robeMsg="Le code doit faire exactement 4 chiffres.";render();return}
  if(!S.robe.code){const v2=($("#robecode2")||{}).value||"";
@@ -623,12 +636,12 @@ function openRobe(){const v=$("#robecode").value.trim();
  else if(hash(v)===S.robe.code){robeOpen=true;robeTries=0;robeMsg="";marquerVu("robe");render()}
  else{robeTries++;if(robeTries>=5){robeLockUntil=Date.now()+10*60*1000;robeTries=0}
   robeMsg="Ce n'est pas le bon code. Après 5 essais ratés, l'espace se verrouille 10 minutes.";render()}}
-function saveNewCode(){const v=$("#robenew").value.trim();
+function saveNewCode(){if(lectureSeule())return;const v=$("#robenew").value.trim();
  if(!/^\d{4}$/.test(v))return alert("Le code doit faire exactement 4 chiffres.");
  S.robe.code=hash(v);changeCode=false;save();toast("Code secret changé.")}
-function addRobePhoto(i){const name=i.files[0]?i.files[0].name.replace(/\.[^.]+$/,""):"Robe";
+function addRobePhoto(i){if(lectureSeule())return;const name=i.files[0]?i.files[0].name.replace(/\.[^.]+$/,""):"Robe";
  readPhoto(i,src=>{const it={title:name,type:"Robe",status:"À essayer",price:"",date:"",notes:"",photo:src};signer(it);S.robe.items.push(it);save();render()},"robe")}
-function delPhoto(where,i){confirmDel=where+"photo-"+i;render()}
+function delPhoto(where,i){if(lectureSeule())return;confirmDel=where+"photo-"+i;render()}
 /* =========================================
    --- NOURRITURE (buffet ou menu, sans vin d'honneur) ---
    ========================================= */
@@ -686,7 +699,7 @@ function vDeco(){const items=S.deco.items.map((x,i)=>({...x,i})).filter(x=>match
   ${confirmBox("deco-"+x.i,`Supprimer « ${x.title} » ?`,`S.deco.items.splice(${x.i},1);save();render()`)}
   </div>`).join("")}</div>`
  :`<p class="muted">${S.deco.items.length?"Rien ne correspond à ce filtre ou à cette recherche. Essayez « Tout » ou un autre mot.":"Aucun élément de déco pour l'instant. Choisissez d'abord vos couleurs, puis ajoutez les premières idées."}</p>`}`}
-function addDecoPhoto(i){const name=i.files[0]?i.files[0].name.replace(/\.[^.]+$/,""):"Déco";
+function addDecoPhoto(i){if(lectureSeule())return;const name=i.files[0]?i.files[0].name.replace(/\.[^.]+$/,""):"Déco";
  readPhoto(i,src=>{const it={title:name,type:"Autre",status:"Idée",price:"",notes:"",photo:src};signer(it);S.deco.items.push(it);save();render()},"deco")}
 /* =========================================
    --- BUDGET (prix, acompte, reste à payer automatique) ---
@@ -707,7 +720,7 @@ function budgetTotals(){const tot=S.budget.reduce((a,r)=>a+num(r.total),0),dep=S
  <input id="env-input" inputmode="decimal" value="${esc(S.envelope)}" placeholder="Ex. 20000"></label></div>
  <div class="toolbar"><button class="btn" onclick="saveEnvelope()">Enregistrer</button>
  <button class="btn ghost" onclick="envForm=false;render()">Annuler</button></div>`:""}</div>`}
-function saveEnvelope(){const v=$("#env-input").value;
+function saveEnvelope(){if(lectureSeule())return;const v=$("#env-input").value;
  if(num(v)<=0)return alert("Enveloppe illisible : écrivez par exemple 15 000 ou 15000.");
  S.envelope=String(num(v));envForm=false;signerScalaire("envelope",true);save();render()}
 function vBudget(){const filled=S.budget.filter(r=>r.what.trim());
@@ -748,10 +761,10 @@ function vLieu(){return `${head("Le lieu","","lieu")}
   ${confirmBox("lieu-"+i,`Supprimer « ${l.name} » ?`,`S.lieu.splice(${i},1);save();render()`)}
   </div>`).join("")}</div>`:'<p class="muted">Aucun lieu pour l\'instant.</p>'}`}
 function addLieu(){newFiche("lieu")}
-function addLieuPhotoDirect(input){const name=input.files[0]?input.files[0].name.replace(/\.[^.]+$/,""):"Lieu";
+function addLieuPhotoDirect(input){if(lectureSeule())return;const name=input.files[0]?input.files[0].name.replace(/\.[^.]+$/,""):"Lieu";
  readPhoto(input,src=>{const it={name,price:"",plus:"",minus:"",mobilier:"",traiteur:"",boissons:"",photos:[src]};signer(it);S.lieu.push(it);save();render()},"lieu")}
-function delLieu(i){confirmDel="lieu-"+i;render()}
-function delLieuPhoto(i,j){S.lieu[i].photos.splice(j,1);save();render()}
+function delLieu(i){if(lectureSeule())return;confirmDel="lieu-"+i;render()}
+function delLieuPhoto(i,j){if(lectureSeule())return;S.lieu[i].photos.splice(j,1);save();render()}
 /* =========================================
    --- INVITÉS (120 lignes) & PLAN DE TABLE ---
    ========================================= */
@@ -816,11 +829,11 @@ function vPlan(){const named=S.guests.map((g,i)=>({...g,i})).filter(g=>g.name.tr
  <select onchange="if(this.value)seat(${g.i},this.value)"><option value="">${S.tables.length?"Placer à…":"Créez d'abord une table"}</option>
  ${S.tables.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select></p>`).join("")
  ||'<p class="muted">Tout le monde est placé. Beau travail !</p>'}</div>`}
-function addTable(){let n=S.tables.length+1;
+function addTable(){if(lectureSeule())return;let n=S.tables.length+1;
  while(S.tables.some(t=>t.name==="Table "+n))n++;
  const tb={id:"t"+Date.now(),name:"Table "+n,seats:8};signer(tb);S.tables.push(tb);save();render()}
-function delTable(ti){const id=S.tables[ti].id;S.guests.forEach(g=>{if(g.table===id)g.table=""});S.tables.splice(ti,1);save();render()}
-function seat(i,table){S.guests[i].table=table;signer(S.guests[i]);save();render()}
+function delTable(ti){if(lectureSeule())return;const id=S.tables[ti].id;S.guests.forEach(g=>{if(g.table===id)g.table=""});S.tables.splice(ti,1);save();render()}
+function seat(i,table){if(lectureSeule())return;S.guests[i].table=table;signer(S.guests[i]);save();render()}
 /* =========================================
    --- TÂCHES & PRESTATAIRES ---
    ========================================= */
@@ -1009,16 +1022,16 @@ function sketchList(match){const list=sortIdeas(S.sketchs.map((x,i)=>({...x,i}))
  <span class="pill">Sketch</span> <span class="pill">${esc(x.status)}</span>
  ${trashBtn("sketch-"+x.i)}${confirmBox("sketch-"+x.i,`Supprimer « ${x.name||"Sketch"} » ?`,`S.sketchs.splice(${x.i},1);save();render()`)}</figcaption></figure>`).join("")}</div>`}
 function renderIdeas(){render()}
-function addIdea(){const t=$("#i-title").value.trim();if(!t)return alert("Écris un titre d'idée.");
+function addIdea(){if(lectureSeule())return;const t=$("#i-title").value.trim();if(!t)return alert("Écris un titre d'idée.");
  S.ideas.unshift({title:t,theme:$("#i-theme").value,status:$("#i-status").value,link:$("#i-link").value.trim(),
  text:$("#i-text").value.trim(),fav:ideaFav,aimePar:ideaFav&&nomActuel()?[nomActuel()]:[],photo:"",createdAt:Date.now(),signePar:signatureActuelle(),ajoutePar:nomActuel(),ajouteLe:Date.now()});draftIdea=null;ideaFav=false;save();render()}
-function addIdeaPhoto(input){readPhoto(input,src=>{pendingPhoto=src;render()},"idees")}
-function saveIdeaPhoto(){if(!pendingPhoto)return alert("Choisissez d'abord une photo.");
+function addIdeaPhoto(input){if(lectureSeule())return;readPhoto(input,src=>{pendingPhoto=src;render()},"idees")}
+function saveIdeaPhoto(){if(lectureSeule())return;if(!pendingPhoto)return alert("Choisissez d'abord une photo.");
  S.ideas.unshift({title:$("#p-name").value.trim()||"Photo d'inspiration",theme:$("#p-theme").value,
  status:$("#p-status").value,link:$("#p-link").value.trim(),text:$("#p-text").value.trim(),
  fav:ideaFav,aimePar:ideaFav&&nomActuel()?[nomActuel()]:[],photo:pendingPhoto,createdAt:Date.now(),signePar:signatureActuelle(),ajoutePar:nomActuel(),ajouteLe:Date.now()});
  pendingPhoto=null;ideaFav=false;save();render()}
-function ideaTo(i,kind){const x=S.ideas[i];
+function ideaTo(i,kind){if(lectureSeule())return;const x=S.ideas[i];
  if(kind==="task"){const row=S.tasks.find(t=>!t.text.trim());row?row.text=x.title:S.tasks.push({text:x.title,done:false,category:"Autre",due:"",notes:""});x.inTask=true}
  else{const row=S.budget.find(r=>!r.what.trim());row?row.what=x.title:S.budget.push({what:x.title,total:"",deposit:"",category:"Autre",notes:""});x.inBudget=true}
  signer(row);save();toast(kind==="task"?"« "+x.title+" » est maintenant dans les Tâches.":"« "+x.title+" » est maintenant dans le Budget, à vous de mettre son prix.")}
@@ -1045,8 +1058,8 @@ function initSwatches(){const el=$("#swatches");if(el)el.innerHTML=COLORS.map(co
  const b=$("#eraserbtn");if(b)b.textContent=pen.erase?"Crayon":"Gomme"}
 function initSketchWidths(){const el=$("#widths");if(el)el.innerHTML=[3,6,12].map(w=>`<button class="${pen.width===w?"on":""}" title="Trait ${w===3?"fin":w===6?"moyen":"épais"}" onclick="pen.width=${w};initSketchWidths()">${w===3?"Trait fin":w===6?"Trait moyen":"Trait épais"}</button>`).join("")}
 function toggleEraser(){pen.erase=!pen.erase;initSwatches()}
-function clearSketch(){draftSketch=null;pen.dirty=false;initSketch()}
-function saveSketch(){const c=$("#sketch");
+function clearSketch(){if(lectureSeule())return;draftSketch=null;pen.dirty=false;initSketch()}
+function saveSketch(){if(lectureSeule())return;const c=$("#sketch");
  const finir=img=>{S.sketchs.unshift({title:$("#s-name").value.trim()||"Sketch",name:$("#s-name").value.trim(),
  theme:$("#s-theme").value,status:$("#s-status").value,text:$("#s-text").value.trim(),fav:sketchFav,aimePar:sketchFav&&nomActuel()?[nomActuel()]:[],img,createdAt:Date.now(),signePar:signatureActuelle(),ajoutePar:nomActuel(),ajouteLe:Date.now()});
  sketchFav=false;
@@ -1056,14 +1069,16 @@ function saveSketch(){const c=$("#sketch");
 /* =========================================
    --- DIVERS & RENDU FINAL ---
    ========================================= */
-function addRow(path,obj){let o=S;const p=path.split(".");for(let i=0;i<p.length-1;i++)o=o[p[i]];
+function addRow(path,obj){if(lectureSeule())return;let o=S;const p=path.split(".");for(let i=0;i<p.length-1;i++)o=o[p[i]];
  o[p[p.length-1]].push(obj);save();render()}
 const VIEWS={accueil:vAccueil,robe:vRobe,nourriture:vNourriture,deco:vDeco,budget:vBudget,lieu:vLieu,
  idees:vIdees,invites:vInvites,taches:vTaches,prestataires:vPrestataires,jourj:vJourJ,musique:vMusique};
 function render(){
  assurerVu();marquerVu(cur);
  const cats=visibleCats();
- const sess=$("#session");if(sess)sess.innerHTML=(MF.actif&&MF.utilisateur)?`<span>Connecté : <b>${esc(MF.utilisateur.nom)}</b></span><button class="linkbtn" onclick="MF.afficherChangerMotDePasse()">Changer mon mot de passe</button><button class="linkbtn" onclick="MF.deconnecter()">Se déconnecter</button>`:"";
+ const sess=$("#session");if(sess)sess.innerHTML=(MF.actif&&MF.utilisateur)?(lectureSeule()
+  ?`<span>Session invité · <b>lecture seule</b></span><button class="linkbtn" onclick="MF.deconnecter()">Se déconnecter</button>`
+  :`<span>Connecté : <b>${esc(MF.utilisateur.nom)}</b></span><button class="linkbtn" onclick="MF.afficherChangerMotDePasse()">Changer mon mot de passe</button><button class="linkbtn" onclick="MF.deconnecter()">Se déconnecter</button>`):"";
  $("#navlinks").innerHTML=cats.map(c=>
   `<button class="${cur===c[0]?"on":""}" onclick="go('${c[0]}')">${icon(c[0])}<span>${c[1]}</span>${c[0]==="robe"?`<span class="nav-side">\uD83D\uDD12${badgeHtml("robe")}</span>`:badgeHtml(c[0])?`<span class="nav-side">${badgeHtml(c[0])}</span>`:""}</button>`).join("");
  const bottom=[["accueil","Accueil"],["robe","Robe"],["nourriture","Nourriture"],["deco","Déco"],["budget","Budget"]].filter(([id])=>id!=="robe"||!robeInterdite());
@@ -1076,6 +1091,24 @@ function render(){
   ${cats.map(c=>
    `<button class="sheetlink ${cur===c[0]?"on":""}" onclick="go('${c[0]}')">${icon(c[0])}<span>${c[1]}</span>${c[0]==="robe"?`<span class="nav-side">🔒${badgeHtml("robe")}</span>`:badgeHtml(c[0])?`<span class="nav-side">${badgeHtml(c[0])}</span>`:""}</button>`).join("")}</div>`:"";
  $("#main").innerHTML=(toastMsg?`<div class="toast">${esc(toastMsg)}</div>`:"")+`<section class="on">${VIEWS[cur]()}</section>`;
+ /* Session invité : verrouillage visuel complet de la zone
+    principale. Tous les champs sont désactivés (saisie,
+    cases à cocher, listes, zones de texte, envois de photo)
+    et tous les boutons d'action aussi ; seuls restent actifs
+    les boutons de navigation (go(...)), les filtres d'affichage
+    (filters[...]) et la copie de la liste DJ (lecture seule
+    par nature). Le menu, la barre du bas et le Sommaire sont
+    hors de #main : la navigation reste libre. */
+ if(lectureSeule()){
+  document.querySelectorAll("#main input,#main select,#main textarea").forEach(el=>{el.disabled=true});
+  document.querySelectorAll("#main button").forEach(el=>{
+   const oc=el.getAttribute("onclick")||"";
+   if(/^go\(/.test(oc)||/^filters\[/.test(oc)||/^copyForbidden\(/.test(oc))return;
+   el.disabled=true});
+  document.querySelectorAll("#main label.btn,#main label.change-photo").forEach(el=>{
+   el.style.pointerEvents="none";el.style.opacity=".55"});
+  const cv=$("#sketch");if(cv)cv.style.pointerEvents="none";
+ }
  if(cur==="idees")initSketch();
  if(cur==="lieu")S.lieu.forEach((l,i)=>{window["addLieuPhoto"+i]=input=>readPhoto(input,src=>{l.photos.push(src);signer(l,true);save();render()},"lieu")});
 }

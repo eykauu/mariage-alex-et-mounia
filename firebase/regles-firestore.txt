@@ -7,6 +7,10 @@ Principe :
   seuls Maxime, Pauline, Mounia, Alexis, l'organisatrice
   et Kiki
   peuvent lire et écrire.
+- Compte invité « guest » (session lecture seule, demande
+  de Mounia, 2026-12-22) : il peut LIRE le document partage
+  mais ne peut RIEN écrire, et il n'a AUCUN accès au
+  document robe (ni lecture, ni écriture).
 - Document mariage/robe (espace robe) :
   les 6 comptes connectés peuvent le lire et l'écrire.
   Décision de Maxime (2026-12-21) : « tout le monde peut voir
@@ -41,14 +45,26 @@ service cloud.firestore {
         'kiki@mariage.local'
       ];
     }
+    // Session invité : lecture seule, jamais d'écriture,
+    // et aucun accès à l'espace robe.
+    function estGuest() {
+      return connecte() && email() == 'guest@mariage.local';
+    }
+    function peutLirePartage() {
+      return estMembre() || estGuest();
+    }
 
-    // Tout le site sauf l'espace robe : les 6 comptes.
+    // Tout le site sauf l'espace robe : lecture pour les
+    // 6 comptes ET le compte invité ; écriture pour les
+    // 6 comptes seulement (guest ne peut rien modifier).
     match /mariage/partage {
-      allow read, write: if estMembre();
+      allow read: if peutLirePartage();
+      allow write: if estMembre();
     }
 
     // Espace robe : les 6 comptes, protection par le code
     // secret côté interface (décision Maxime 2026-12-21).
+    // Le compte invité n'y a AUCUN accès, même en lecture.
     match /mariage/robe {
       allow read, write: if estMembre();
     }
@@ -66,3 +82,13 @@ demande (document robe lisible par Mounia uniquement dans
 cette règle + fonction rolePeutVoirRobe dans js/firebase.js).
 Non imposée : sa décision du 2026-12-21 est le code secret
 pour tout le monde.
+
+MISE À JOUR 2026-12-22 (session invité guest) : ces règles
+mises à jour doivent encore être COLLÉES ET PUBLIÉES dans la
+console Firebase (Firestore Database > Règles > Publier) —
+à faire/vérifier côté console, ce n'est pas automatique.
+Tant qu'elles ne sont pas republiées, l'ancienne version
+(6 comptes, guest inconnu donc sans aucun accès) reste en
+vigueur : guest ne pourra même pas lire le site. Le compte
+guest@mariage.local doit aussi être créé dans la console
+(Authentication) pour que la connexion fonctionne.

@@ -22,13 +22,24 @@
      alexis@mariage.local        -> nom d'utilisateur « Alexis »
      organisatrice@mariage.local -> nom d'utilisateur « Organisatrice »
      kiki@mariage.local          -> nom d'utilisateur « Kiki »
+     guest@mariage.local         -> nom d'utilisateur « Guest » :
+       SESSION INVITÉ en LECTURE SEULE (demande de Mounia,
+       2026-12-22). Le compte guest peut consulter tout le
+       site SAUF l'espace robe (aucun accès, même avec le
+       code), ne peut RIEN modifier (interface verrouillée
+       dans js/script.js, enregistrement refusé ici, et
+       règles Firestore à jour dans firebase/regles-firestore.txt
+       qui refusent toute écriture à ce compte). Compte créé
+       dans la console Firebase par Maxime, comme les autres ;
+       aucun mot de passe dans ce code.
    Les adresses internes ne sont JAMAIS affichées : on tape
    juste son nom d'utilisateur et son mot de passe.
    Aucun mot de passe n'est écrit dans ce code.
 
    Données Firestore (collection « mariage ») :
      document « partage » : tout le site SAUF l'espace robe,
-       lisible/modifiable par les 6 comptes seulement.
+       lisible/modifiable par les 6 comptes seulement, et
+       lisible (jamais modifiable) par le compte guest.
      document « robe » : l'espace robe seul, lisible/modifiable
        par les 6 comptes connectés ; la protection est le code
        secret Robe côté interface (décision Maxime 2026-12-21 :
@@ -74,7 +85,8 @@ const COMPTES = {
   "mounia@mariage.local":        { nom: "Mounia",        role: "mounia" },
   "alexis@mariage.local":        { nom: "Alexis",        role: "alexis" },
   "organisatrice@mariage.local": { nom: "l'organisatrice", role: "organisatrice" },
-  "kiki@mariage.local":          { nom: "Kiki",          role: "kiki" }
+  "kiki@mariage.local":          { nom: "Kiki",          role: "kiki" },
+  "guest@mariage.local":         { nom: "Invité",        role: "guest" }
 };
 /* Nom tapé -> adresse interne (jamais affichée). Tolère accents,
    majuscules et quelques surnoms évidents. */
@@ -90,7 +102,9 @@ function emailPourNom(nomTape) {
     "organisateur": "organisatrice@mariage.local",
     "wedding planner": "organisatrice@mariage.local",
     "planner": "organisatrice@mariage.local",
-    "kiki": "kiki@mariage.local"
+    "kiki": "kiki@mariage.local",
+    "guest": "guest@mariage.local", "invite": "guest@mariage.local",
+    "invité": "guest@mariage.local"
   };
   return alias[n] || null;
 }
@@ -109,6 +123,14 @@ function comptePourEmail(email) {
    les règles), non imposée. */
 function rolePeutVoirRobe(role) {
   return ["maxime","pauline","mounia","alexis","organisatrice","kiki"].includes(role);
+}
+/* Session invité (guest) : lecture seule stricte, décidée par
+   Mounia le 2026-12-22. Le rôle « guest » n'est volontairement
+   PAS dans rolePeutVoirRobe : pour guest, la Robe est
+   totalement inaccessible (pas d'écran de code, aucun
+   déverrouillage possible, même avec le code secret). */
+function estGuest(role) {
+  return role === "guest";
 }
 /* Validation pure du changement de mot de passe (testable).
    Rend un message d'erreur en français, ou null si tout va bien.
@@ -145,6 +167,10 @@ const MariageFirebase = {
 
   peutVoirRobe() {
     return !!(this.utilisateur && rolePeutVoirRobe(this.utilisateur.role));
+  },
+  /* Session invité : lecture seule (voir estGuest plus haut). */
+  lectureSeule() {
+    return !!(this.utilisateur && estGuest(this.utilisateur.role));
   },
   signature() {
     return this.utilisateur ? "Signé par " + this.utilisateur.nom : "";
@@ -228,6 +254,10 @@ const MariageFirebase = {
      passe ne vivent que dans Firebase Auth (chiffrés) :
      jamais dans Firestore, jamais dans ce code. */
   changerMotDePasse(actuel, nouveau, confirmation) {
+    /* La session invité est partagée : pas de changement de
+       mot de passe depuis le site pour ce compte. */
+    if (this.lectureSeule())
+      return Promise.reject(new Error("validation:La session invité ne peut pas changer de mot de passe."));
     const erreur = validerChangementMdp(actuel, nouveau, confirmation);
     if (erreur) return Promise.reject(new Error("validation:" + erreur));
     const user = this._auth && this._auth.currentUser;
@@ -258,7 +288,7 @@ const MariageFirebase = {
   messageErreur(err) {
     const code = (err && err.code) || (err && err.message) || "";
     if (code === "nom-inconnu")
-      return "Nom d'utilisateur inconnu. Essayez Maxime, Pauline, Mounia, Alexis, Organisatrice ou Kiki.";
+      return "Nom d'utilisateur inconnu. Essayez Maxime, Pauline, Mounia, Alexis, Organisatrice, Kiki ou Guest.";
     if (/wrong-password|invalid-credential|invalid-login-credentials/.test(code))
       return "Mot de passe incorrect.";
     if (/user-not-found/.test(code))
@@ -291,6 +321,7 @@ const MariageFirebase = {
     };
     const semer = (nom, donnees) => {
       if (!donnees) return;
+      if (this.lectureSeule()) return;   /* guest ne sème jamais de données */
       this._doc(nom).set({
         donnees: donnees,
         signePar: this.utilisateur.nom,
@@ -328,6 +359,10 @@ const MariageFirebase = {
      la protection est le code secret côté interface). */
   enregistrer(partage, robe) {
     if (!this.actif || !this.utilisateur || !this._db) return Promise.resolve(false);
+    /* Lecture seule : la session invité n'écrit JAMAIS dans
+       Firestore (les règles Firestore refusent aussi de leur
+       côté, voir firebase/regles-firestore.txt). */
+    if (this.lectureSeule()) return Promise.resolve(false);
     const meta = { signePar: this.utilisateur.nom, majLe: new Date().toISOString() };
     const taches = [this._doc("partage").set(
       Object.assign({ donnees: partage }, meta))];
@@ -346,7 +381,7 @@ const MariageFirebase = {
      repli automatique.
      ========================================= */
   televerserPhoto(dataUrl, dossier) {
-    if (!STORAGE_ACTIF || !this.actif || !this.utilisateur || !this._storage ||
+    if (!STORAGE_ACTIF || !this.actif || !this.utilisateur || this.lectureSeule() || !this._storage ||
         !FIREBASE_CONFIG.storageBucket ||
         typeof dataUrl !== "string" || dataUrl.indexOf("data:") !== 0)
       return Promise.resolve(dataUrl);
@@ -375,7 +410,7 @@ const MariageFirebase = {
         '<form id="login-form">' +
         '<label>Nom d\'utilisateur' +
         '<input id="login-nom" autocomplete="username" autocapitalize="words" ' +
-        'placeholder="Maxime, Pauline, Mounia, Alexis, Kiki…"></label>' +
+        'placeholder="Maxime, Pauline, Mounia, Alexis, Kiki, Guest…"></label>' +
         '<label>Mot de passe' +
         '<input id="login-mdp" type="password" autocomplete="current-password" ' +
         'placeholder="Votre mot de passe"></label>' +
@@ -406,6 +441,7 @@ const MariageFirebase = {
      ========================================= */
   afficherChangerMotDePasse() {
     if (!this.actif || !this.utilisateur) return false;
+    if (this.lectureSeule()) return false;   /* pas de carte mot de passe pour guest */
     let voile = document.getElementById("mdp-voile");
     if (!voile) {
       voile = document.createElement("div");
@@ -474,6 +510,6 @@ const MariageFirebase = {
 window.MariageFirebase = MariageFirebase;
 
 /* Fonctions pures exposées pour les tests de simulation. */
-window.MariageFirebaseTest = { emailPourNom, comptePourEmail, rolePeutVoirRobe, validerChangementMdp,
+window.MariageFirebaseTest = { emailPourNom, comptePourEmail, rolePeutVoirRobe, estGuest, validerChangementMdp,
                                FIREBASE_CONFIG, FIREBASE_CONFIG_REMPLIE, FIREBASE_ACTIF,
                                STORAGE_ACTIF, COMPTES };
