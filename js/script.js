@@ -660,7 +660,7 @@ function vNourriture(){const f=S.food;const PH={Entrée:"Ex. Velouté de potimar
  <div class="card"><div class="form">
  <label>Prix par personne (€)<input inputmode="decimal" data-path="food.price" value="${esc(f.price)}" placeholder="Ex. 85"></label></div>
  <p class="muted" id="foodest">${foodEst()}</p>${f.price.trim()?sigHtml(S.signatures&&S.signatures.foodPrice):""}</div>
- ${Object.keys(f.sections).map(sec=>{const n=f.sections[sec].filter(v=>v.name.trim()).length;return `<div class="card"><h3 style="margin-top:0">${esc(sec)} <span class="muted" style="font-size:.65em">${n?n+" plat(s) noté(s)":"rien d'écrit pour l'instant"}</span></h3>
+ ${Object.keys(f.sections).map(sec=>{const n=f.sections[sec].filter(v=>v.name.trim()).length;return `<div class="card"><h3 style="margin-top:0">${esc(sec)} <span class="muted secnote">${n?n+" plat(s) noté(s)":"rien d'écrit pour l'instant"}</span></h3>
   <div class="tablewrap"><table class="foodtable"><tr><th>Plat</th><th>Note</th><th class="statuscol">Statut</th><th></th></tr>
   ${f.sections[sec].map((v,i)=>`<tr>
    <td><input data-path="food.sections.${sec}.${i}.name" value="${esc(v.name)}" placeholder="${i===0?esc(PH[sec]):"Autre plat…"}">${v.name.trim()?sigHtml(v):""}</td>
@@ -1091,22 +1091,49 @@ function render(){
   ${cats.map(c=>
    `<button class="sheetlink ${cur===c[0]?"on":""}" onclick="go('${c[0]}')">${icon(c[0])}<span>${c[1]}</span>${c[0]==="robe"?`<span class="nav-side">🔒${badgeHtml("robe")}</span>`:badgeHtml(c[0])?`<span class="nav-side">${badgeHtml(c[0])}</span>`:""}</button>`).join("")}</div>`:"";
  $("#main").innerHTML=(toastMsg?`<div class="toast">${esc(toastMsg)}</div>`:"")+`<section class="on">${VIEWS[cur]()}</section>`;
- /* Session invité : verrouillage visuel complet de la zone
-    principale. Tous les champs sont désactivés (saisie,
-    cases à cocher, listes, zones de texte, envois de photo)
-    et tous les boutons d'action aussi ; seuls restent actifs
-    les boutons de navigation (go(...)), les filtres d'affichage
-    (filters[...]) et la copie de la liste DJ (lecture seule
-    par nature). Le menu, la barre du bas et le Sommaire sont
-    hors de #main : la navigation reste libre. */
+ /* Session invité : lecture seule visuelle complète de la
+    zone principale. Tous les champs sont désactivés (saisie,
+    cases à cocher, listes, zones de texte, envois de photo).
+    Les boutons d'action (ajout, suppression, modification,
+    enregistrement…) sont MASQUÉS, pas seulement désactivés :
+    en lecture seule ils ne doivent pas apparaître (demande
+    de Mounia, 2026-12-22). Restent visibles et actifs : les
+    boutons de navigation (go(...)), les filtres d'affichage
+    (filters[...]), l'onglet Liste/Plan de table des invités
+    (guestTab=...) et la copie de la liste DJ (lecture seule
+    par nature). Les tuiles du format du repas (Buffet/Menu)
+    restent visibles mais désactivées : elles montrent le
+    choix fait. Les lignes de tableau entièrement vides sont
+    masquées aussi (lecture propre, sans formulaires grisés
+    vides), sauf les lignes à heure fixe du Jour J, qui sont
+    le squelette du planning. Le menu, la barre du bas et le
+    Sommaire sont hors de #main : la navigation reste libre. */
  if(lectureSeule()){
   document.querySelectorAll("#main input,#main select,#main textarea").forEach(el=>{el.disabled=true});
   document.querySelectorAll("#main button").forEach(el=>{
    const oc=el.getAttribute("onclick")||"";
-   if(/^go\(/.test(oc)||/^filters\[/.test(oc)||/^copyForbidden\(/.test(oc))return;
-   el.disabled=true});
+   if(/^go\(/.test(oc)||/^filters\[/.test(oc)||/^copyForbidden\(/.test(oc)||/^guestTab=/.test(oc))return;
+   if(/^S\.food\.format=/.test(oc)){el.disabled=true;return}
+   el.style.display="none"});
   document.querySelectorAll("#main label.btn,#main label.change-photo").forEach(el=>{
-   el.style.pointerEvents="none";el.style.opacity=".55"});
+   el.style.display="none"});
+  /* Barres d'outils dont tous les boutons/libellés sont
+     masqués : masquées aussi, pour ne pas laisser de trou. */
+  document.querySelectorAll("#main .toolbar").forEach(tb=>{
+   const acts=tb.querySelectorAll("button,label");
+   if(acts.length&&[...acts].every(e=>e.style.display==="none"))tb.style.display="none"});
+  /* Lignes de tableau entièrement vides (que des champs
+     vides, aucune signature, aucune photo, pas d'heure
+     fixe) : masquées. Si un tableau n'a plus aucune ligne
+     visible, il est masqué aussi : la mention d'état vide
+     (« rien d'écrit pour l'instant »…) suffit. */
+  document.querySelectorAll("#main table tr").forEach(tr=>{
+   const champs=[...tr.querySelectorAll("input,textarea")].filter(el=>!/^(checkbox|radio|file|color|hidden)$/.test(el.type||"text"));
+   if(!champs.length)return;
+   if(champs.every(el=>!el.value.trim())&&!tr.querySelector(".sigline,img,.hour"))tr.style.display="none"});
+  document.querySelectorAll("#main .tablewrap").forEach(tw=>{
+   const rows=[...tw.querySelectorAll("table tr")].filter(tr=>tr.querySelector("input,textarea"));
+   if(rows.length&&rows.every(tr=>tr.style.display==="none"))tw.style.display="none"});
   const cv=$("#sketch");if(cv)cv.style.pointerEvents="none";
  }
  if(cur==="idees")initSketch();
