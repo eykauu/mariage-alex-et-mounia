@@ -245,7 +245,14 @@ td.filled input{font-weight:500}
    OPTIMISATION iPad UNIQUEMENT (ne touche pas au PC)
    Toute modification visuelle iPad se fait ICI, dans ce bloc.
    ============================================================ */
-@media(max-width:1024px) and (min-width:721px){nav{width:96px;flex-basis:96px;padding:24px 8px}
+@media(max-width:1024px) and (min-width:721px){
+ /* En-tête NON fixe sur iPad aussi (demande de Mounia, 2026-12-22) :
+    comme sur iPhone, la colonne de gauche (nom « Alexis & Mounia » /
+    Mochi + barre « Connecté » / « Session invité », qui est dans le
+    nav) défile avec la page au lieu de rester collée, pour libérer
+    l'écran ; elle revient en remontant en haut de page.
+    Sur PC (grand écran), la colonne reste fixe comme avant. */
+ nav{position:static;height:auto;overflow:visible;width:96px;flex-basis:96px;padding:24px 8px}
  nav .brand{flex-direction:column;gap:4px;font-size:22px;line-height:1.05;text-align:center}nav .brand .shiba{width:40px;height:40px;flex-basis:40px}nav .brand .shiba-wrap{flex:none}nav .sub{display:none}
  .shiba-wrap::after{font-size:18px;padding:8px 11px}
  nav button{flex-direction:column;gap:3px;text-align:center;font-size:10px;line-height:1.25;letter-spacing:.025em;padding:10px 2px}
@@ -255,7 +262,14 @@ td.filled input{font-weight:500}
  #session{flex-direction:column;gap:2px;font-size:10px;text-align:center;margin:0 0 10px}
  #session .linkbtn{font-size:10px}
  .login-carte{padding:28px 26px}.login-titre{font-size:44px}.mdp-titre{font-size:38px}
- .sigline{font-size:12px}}
+ .sigline{font-size:12px}
+ /* Dégagement des signatures sous les cartes à ombre décalée
+    (demande de Mounia, 2026-12-22) : la tuile choisie (Buffet/Menu)
+    projette une ombre dure 8px plus bas, la photo d'accueil 14px
+    plus bas ; la signature / légende qui suit doit passer
+    entièrement en dessous, jamais dans la bande d'ombre. */
+ .tiles + .sigline{margin-top:16px}
+ .hero figcaption{margin-top:18px}}
 /* ============================================================
    OPTIMISATION iPhone UNIQUEMENT (ne touche pas au PC)
    Toute modification visuelle iPhone se fait ICI, dans ce bloc.
@@ -320,4 +334,11 @@ td.filled input{font-weight:500}
  .login-carte{padding:24px 20px}.login-titre{font-size:40px}.mdp-titre{font-size:36px}
  .grid.sans-robe .cat:nth-child(10){grid-column:span 1}
  .sigline{font-size:11px}
+ /* Dégagement des signatures sous les cartes à ombre décalée
+    (demande de Mounia, 2026-12-22) : la tuile choisie (Buffet/Menu)
+    projette une ombre dure 8px plus bas, la photo d'accueil 14px
+    plus bas ; la signature / légende qui suit doit passer
+    entièrement en dessous, jamais dans la bande d'ombre. */
+ .tiles + .sigline{margin-top:16px}
+ .hero figcaption{margin-top:18px}
 }
