@@ -269,7 +269,19 @@ td.filled input{font-weight:500}
     plus bas ; la signature / légende qui suit doit passer
     entièrement en dessous, jamais dans la bande d'ombre. */
  .tiles + .sigline{margin-top:16px}
- .hero figcaption{margin-top:18px}}
+ .hero figcaption{margin-top:18px}
+ /* En-tête compact (demande de Maxime, 2026-12-23) : même logique
+    que l'iPhone ci-dessous — le haut de la colonne (nom + Mochi +
+    session) est resserré : rembourrages réduits, boutons de
+    session libérés du style des boutons de menu (pleine largeur,
+    gros rembourrage, filet au-dessus) et police de session un
+    peu plus grande (11.5px au lieu de 10). La colonne continue
+    de défiler avec la page ; le menu en dessous ne change pas. */
+ nav{padding:14px 6px 10px}
+ nav .brand{gap:2px;margin-bottom:6px}
+ nav .brand .shiba{width:36px;height:36px;flex-basis:36px}
+ #session{gap:1px;font-size:11.5px;line-height:1.3;margin:0 0 8px}
+ #session .linkbtn{width:auto;border-top:0;padding:3px 0;font-size:11.5px}}
 /* ============================================================
    OPTIMISATION iPhone UNIQUEMENT (ne touche pas au PC)
    Toute modification visuelle iPhone se fait ICI, dans ce bloc.
@@ -341,4 +353,24 @@ td.filled input{font-weight:500}
     entièrement en dessous, jamais dans la bande d'ombre. */
  .tiles + .sigline{margin-top:16px}
  .hero figcaption{margin-top:18px}
+ /* En-tête compact (demande de Maxime, 2026-12-23) : l'encadré
+    du haut prenait une ligne par élément — nom sur deux lignes,
+    « JUIN 2028 » seul sur sa ligne, puis chaque bouton de
+    session en pleine largeur avec le gros rembourrage des
+    boutons de menu. Regroupé et resserré, toujours en-tête
+    défilant (jamais fixe) : nom sur UNE ligne + Mochi +
+    « JUIN 2028 » sur la même rangée, puis la session en flux
+    (Connecté / Changer mon mot de passe / Se déconnecter côte
+    à côte, retour à la ligne seulement si la largeur manque),
+    police de session un peu plus grande (14px au lieu de 13)
+    et rembourrages réduits. Même compacité pour la session
+    invité (une seule ligne : Session invité · Se déconnecter). */
+ nav{display:flex;flex-wrap:wrap;align-items:center;column-gap:14px;row-gap:7px;padding:12px 16px 10px}
+ nav .brand{order:1;flex:0 1 auto;margin:0;gap:10px;font-size:30px;line-height:1}
+ nav .brand br{display:none}
+ nav .brand .shiba{width:44px;height:44px;flex-basis:44px}
+ nav .brand .shiba-wrap{flex:none}
+ nav .sub{order:2;margin:0 0 0 auto}
+ #session{order:3;flex:1 0 100%;margin:1px 0 0;gap:3px 16px;font-size:14px;line-height:1.35}
+ #session .linkbtn{width:auto;border-top:0;padding:3px 0;font-size:14px}
 }
