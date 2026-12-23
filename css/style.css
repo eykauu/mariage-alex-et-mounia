@@ -381,4 +381,26 @@ td.filled input{font-weight:500}
  #session{order:3;flex:1 0 100%;margin:1px 0 0;gap:3px 16px;font-size:14px;line-height:1.35}
  #session>span{flex:1 0 100%}
  #session .linkbtn{width:auto;border-top:0;padding:3px 0;font-size:14px}
+ /* Mochi centré et encore bien agrandi (demande de Maxime,
+    2026-12-23 15:10 — remplace, pour Mochi, la disposition -31
+    « à droite du nom ») : sur iPhone, la tête est parfaitement
+    centrée dans l'espace libre entre « Alexis & Mounia » (à
+    gauche) et « JUIN 2028 » (à droite), et passe à 76px (au
+    lieu de 52). Pour cela, .brand passe en display:contents :
+    le nom et Mochi deviennent des éléments directs de la
+    rangée flex du nav, et Mochi reçoit flex:1 +
+    justify-content:center, ce qui le centre exactement au
+    milieu de l'espace restant entre les deux textes. La zone
+    libre mesure ≈86px sur un iPhone de 375px de large et
+    ≈113px sur un iPhone 17 (402px) : 76px est le plus grand
+    format qui reste propre partout. Inclinaison, miroir et
+    survol « Mochi » inchangés ; le reste de la disposition
+    -31 (session sur deux lignes) ne bouge pas ; iPad et PC
+    inchangés. */
+ nav .brand{display:contents}
+ nav .brand>span:first-child{order:1}
+ nav .brand .shiba-wrap{order:2;flex:1 1 auto;display:flex;justify-content:center}
+ nav .brand .shiba{width:76px;height:76px;flex-basis:76px}
+ nav .sub{order:3;margin:0}
+ #session{order:4}
 }
