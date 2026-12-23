@@ -403,4 +403,28 @@ td.filled input{font-weight:500}
  nav .brand .shiba{width:76px;height:76px;flex-basis:76px}
  nav .sub{order:3;margin:0}
  #session{order:4}
+ /* Alignement optique de la rangée du haut (demande de
+    Maxime, 2026-12-23 15:20, capture de son iPhone à
+    l'appui : « c'est désaligné, il faut que ça reste
+    esthétique »). align-items:center centre les BOÎTES
+    des trois éléments, mais pas leur ENCRE : avec les
+    métriques internes des polices (Annie manuscrite pour
+    le nom, Jost pour « JUIN 2028 »), l'encre des deux
+    textes tombait ≈4px sous le centre de Mochi. Mesuré
+    au pixel sur la capture réelle (iPhone 17, en px
+    CSS) : centre de l'encre de Mochi à 108,3 ; du nom
+    à 112,0 (corps des lettres à 109,7, le jambage bas
+    du « & » tire l'ensemble vers le bas) ; de
+    « JUIN 2028 » à 112,8. On remonte donc le nom de
+    3px (compromis corps/encre totale : centres à
+    106,7/109,0, Mochi à 108,3, écart ≤1,6px) et
+    « JUIN 2028 » de 4px (centre à 108,8, écart
+    0,5px) : les trois centres optiques partagent le
+    même axe horizontal. Mochi ne bouge pas, la
+    session en dessous non plus. iPad et PC inchangés.
+    (L'espace après le « & » du nom, mangée sur une
+    ligne par le <br> masqué, est rétablie dans le
+    HTML : « Alexis & Mounia ».) */
+ nav .brand>span:first-child{transform:translateY(-3px)}
+ nav .sub{transform:translateY(-4px)}
 }
