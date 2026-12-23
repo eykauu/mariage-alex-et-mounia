@@ -44,7 +44,13 @@ function normalize(raw){
  const str=v=>typeof v==="string"?v:(v==null?"":String(v));
  /* Signatures personnelles (Maxime 2026-12-21) : ajoutePar/modifiePar/
     aimePar conservés tels quels, jamais inventés pour l'existant. */
- const NOMS=["Maxime","Pauline","Mounia","Alexis","l'organisatrice","Kiki"];
+ /* Libellé affiché du compte organisatrice : « Organisatrice » tout
+    court (Maxime, 2026-12-23 ; avant : « l'organisatrice »). L'ancien
+    libellé reste en fin de liste UNIQUEMENT pour continuer de
+    reconnaître ses anciens « Aimé par » et ses états « vu » déjà
+    enregistrés dans les données avant le renommage — aucun nouvel
+    enregistrement ne l'utilise, le nom vient de MF.utilisateur.nom. */
+ const NOMS=["Maxime","Pauline","Mounia","Alexis","Organisatrice","Kiki","l'organisatrice"];
  const aime=v=>(Array.isArray(v)?v:[]).map(str).filter((x,i,a)=>NOMS.includes(x)&&a.indexOf(x)===i);
  const sig=x=>({ajoutePar:str(x&&x.ajoutePar),modifiePar:str(x&&x.modifiePar),
   ajouteLe:typeof (x&&x.ajouteLe)==="number"?x.ajouteLe:0,modifieLe:typeof (x&&x.modifieLe)==="number"?x.modifieLe:0});
@@ -549,7 +555,7 @@ function vAccueil(){return `<div class="eyebrow"><span>ORGANISATION DU MARIAGE</
  <button class="tile home-tile" onclick="go('deco')"><b>Vos couleurs</b><span>Orange vif, beau violet, vert, rouge : composez la palette dans Décoration.</span></button></div>
  <div class="home-backup">
  <h3 class="rubriques">Sauvegarde des données</h3>
- <p class="muted">Exportez tout dans un fichier JSON à garder de côté, ou réimportez une sauvegarde. L'espace robe, secret, n'est pas dans le fichier et n'est jamais remplacé.</p>${MF.actif&&MF.utilisateur?`<p class="muted signature">Connecté : ${esc(MF.utilisateur.nom==="l'organisatrice"?"l'organisatrice":MF.utilisateur.nom)}${derniereSignature&&derniereSignature.par?` · Dernière modification signée par ${esc(derniereSignature.par)}${derniereSignature.le?" le "+esc(new Date(derniereSignature.le).toLocaleDateString("fr-FR",{day:"numeric",month:"long"}))+" à "+esc(new Date(derniereSignature.le).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})):""}`:""}</p>`:""}
+ <p class="muted">Exportez tout dans un fichier JSON à garder de côté, ou réimportez une sauvegarde. L'espace robe, secret, n'est pas dans le fichier et n'est jamais remplacé.</p>${MF.actif&&MF.utilisateur?`<p class="muted signature">Connecté : ${esc(MF.utilisateur.nom)}${derniereSignature&&derniereSignature.par?` · Dernière modification signée par ${esc(derniereSignature.par)}${derniereSignature.le?" le "+esc(new Date(derniereSignature.le).toLocaleDateString("fr-FR",{day:"numeric",month:"long"}))+" à "+esc(new Date(derniereSignature.le).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})):""}`:""}</p>`:""}
  ${lectureSeule()?"":`<div class="toolbar home-backup-btns">
  <button class="btn ghost home-btn" onclick="exportData()">Exporter</button>
  <label class="btn ghost home-btn" style="cursor:pointer">Importer<input type="file" accept="application/json,.json" hidden onchange="importData(this)"></label></div>`}

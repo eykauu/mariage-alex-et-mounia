@@ -47,7 +47,7 @@
        passe »). Alexis sans le code ne voit rien dans le site.
    Chaque enregistrement est signé : « Signé par Maxime », « Signé par Pauline »,
    « Signé par Mounia », « Signé par Alexis »,
-   « Signé par l'organisatrice », « Signé par Kiki ».
+   « Signé par Organisatrice », « Signé par Kiki ».
    Photos : repli base64 dans les données pour l'instant,
    Storage n'étant pas activé (forfait Spark, décision
    éventuelle de Maxime, voir le guide). Le téléversement
@@ -84,7 +84,7 @@ const COMPTES = {
   "pauline@mariage.local":       { nom: "Pauline",       role: "pauline" },
   "mounia@mariage.local":        { nom: "Mounia",        role: "mounia" },
   "alexis@mariage.local":        { nom: "Alexis",        role: "alexis" },
-  "organisatrice@mariage.local": { nom: "l'organisatrice", role: "organisatrice" },
+  "organisatrice@mariage.local": { nom: "Organisatrice",    role: "organisatrice" },
   "kiki@mariage.local":          { nom: "Kiki",          role: "kiki" },
   "guest@mariage.local":         { nom: "Invité",        role: "guest" }
 };
