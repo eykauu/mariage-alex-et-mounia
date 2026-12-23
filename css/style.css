@@ -279,7 +279,7 @@ td.filled input{font-weight:500}
     de défiler avec la page ; le menu en dessous ne change pas. */
  nav{padding:14px 6px 10px}
  nav .brand{gap:2px;margin-bottom:6px}
- nav .brand .shiba{width:36px;height:36px;flex-basis:36px}
+ nav .brand .shiba{width:42px;height:42px;flex-basis:42px}
  #session{gap:1px;font-size:11.5px;line-height:1.3;margin:0 0 8px}
  #session .linkbtn{width:auto;border-top:0;padding:3px 0;font-size:11.5px}}
 /* ============================================================
@@ -364,13 +364,21 @@ td.filled input{font-weight:500}
     à côte, retour à la ligne seulement si la largeur manque),
     police de session un peu plus grande (14px au lieu de 13)
     et rembourrages réduits. Même compacité pour la session
-    invité (une seule ligne : Session invité · Se déconnecter). */
+    invité (« Session invité · lecture seule » sur sa ligne,
+    « Se déconnecter » juste en dessous).
+    Précision de Maxime (2026-12-23 15:00, remplace la phrase
+    précédente sur la session) : « Connecté : … » seul sur sa
+    ligne, et les deux liens « Changer mon mot de passe » /
+    « Se déconnecter » côte à côte sur la ligne en dessous ;
+    la place verticale gagnée sert à agrandir un peu Mochi
+    (52px), toujours à droite du nom, survol « Mochi » inchangé. */
  nav{display:flex;flex-wrap:wrap;align-items:center;column-gap:14px;row-gap:7px;padding:12px 16px 10px}
  nav .brand{order:1;flex:0 1 auto;margin:0;gap:10px;font-size:30px;line-height:1}
  nav .brand br{display:none}
- nav .brand .shiba{width:44px;height:44px;flex-basis:44px}
+ nav .brand .shiba{width:52px;height:52px;flex-basis:52px}
  nav .brand .shiba-wrap{flex:none}
  nav .sub{order:2;margin:0 0 0 auto}
  #session{order:3;flex:1 0 100%;margin:1px 0 0;gap:3px 16px;font-size:14px;line-height:1.35}
+ #session>span{flex:1 0 100%}
  #session .linkbtn{width:auto;border-top:0;padding:3px 0;font-size:14px}
 }
