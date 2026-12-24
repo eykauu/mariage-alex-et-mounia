@@ -1,37 +1,50 @@
 <!DOCTYPE html>
 <!-- =========================================
-     MARIAGE MOUNIA ET ALEXIS 2028 — index.html
-     Structure de la page uniquement.
-     Visuel : css/style.css | Fonctionnement : js/script.js
-     Connexion & sessions Firebase : js/firebase.js
+     MARIAGE MOUNIA ET ALEXIS 2028 — PAGE DE PAUSE
+     Mise en pause le 2026-12-24 à la demande de Maxime.
+     Le site complet est conservé intact dans index-site.html
+     (même dossier) : pour republier, recopier index-site.html
+     par-dessus ce fichier index.html et pousser sur GitHub.
+     Cette page ne charge aucun script ni style du site.
      ========================================= -->
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mariage Mounia et Alexis</title>
-<link rel="icon" type="image/svg+xml" href="img/favicon.svg">
-<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<meta name="description" content="Organisation du mariage d'Alex et Mounia — juin 2028">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Annie+Use+Your+Telescope&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
-<!-- Visuel -->
-<link rel="stylesheet" href="css/style.css?v=20261221-33">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    background: #ffffff;
+    color: #000000;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 6vh 6vw;
+  }
+  figure { max-width: 900px; text-align: left; }
+  blockquote {
+    font-size: clamp(1.7rem, 5.2vw, 3.4rem);
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+  figcaption {
+    margin-top: 1.2em;
+    text-align: right;
+    font-size: clamp(1rem, 2.4vw, 1.4rem);
+    font-style: italic;
+    font-weight: 400;
+  }
+</style>
 </head>
 <body>
-<div id="app">
-<nav>
- <div class="brand"><span>Alexis &amp; <br>Mounia</span><span class="shiba-wrap"><svg class="shiba" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M15 27 11 7l19 9z" fill="#e07a35" stroke="#8a4b24" stroke-width="2.4" stroke-linejoin="round"/><path d="M49 27 53 7 34 16z" fill="#e07a35" stroke="#8a4b24" stroke-width="2.4" stroke-linejoin="round"/><path d="M16.5 21 14.5 12l9 4.5z" fill="#f6c39a"/><path d="M47.5 21 49.5 12l-9 4.5z" fill="#f6c39a"/><ellipse cx="32" cy="37" rx="20" ry="18.5" fill="#f59a4e" stroke="#8a4b24" stroke-width="2.4"/><ellipse cx="32" cy="45" rx="12.5" ry="9.5" fill="#fff3e0"/><ellipse cx="19" cy="42" rx="4.6" ry="3.2" fill="#f4a261" opacity=".55"/><ellipse cx="45" cy="42" rx="4.6" ry="3.2" fill="#f4a261" opacity=".55"/><circle cx="24" cy="34" r="2.7" fill="#4a3428"/><circle cx="40" cy="34" r="2.7" fill="#4a3428"/><circle cx="25" cy="33" r=".9" fill="#fff"/><circle cx="41" cy="33" r=".9" fill="#fff"/><ellipse cx="32" cy="42.5" rx="3.6" ry="2.6" fill="#4a3428"/><path d="M32 45.2q0 3.2-4.2 3.2M32 45.2q0 3.2 4.2 3.2" fill="none" stroke="#4a3428" stroke-width="2" stroke-linecap="round"/></svg></span></div>
- <div class="sub">JUIN 2028</div>
- <div id="session"></div>
- <div class="links" id="navlinks"></div>
-</nav>
-<main id="main"></main>
-<div id="sommaire"></div>
-<div id="bottombar"></div>
-</div>
-<!-- Connexion & sessions Firebase (inactif tant que la config est vide), puis fonctionnement du site -->
-<script src="js/firebase.js?v=20261221-33"></script>
-<script src="js/script.js?v=20261221-33"></script>
+<figure>
+  <blockquote>«&nbsp;Non, non, il n'est point d'âme un peu bien située qui veuille d'une estime ainsi prostituée&nbsp;»</blockquote>
+  <figcaption>Molière</figcaption>
+</figure>
 </body>
 </html>
